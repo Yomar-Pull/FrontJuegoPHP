@@ -1,30 +1,40 @@
 import { useEffect, useRef, useState } from 'react'
+import { crearCiudad } from './ciudad.js'
 import { crearPortada } from './portada.js'
 import { partidasEnCurso } from './api.js'
 import { nuevaPartida, unirme, verHistorial, verPartida } from './rutas.js'
 
 export default function Inicio() {
     const lienzo = useRef(null)
+    const ciudad = useRef(null)
     const menu = useRef(null)
     const [enCurso, setEnCurso] = useState([])
     const [error, setError] = useState('')
 
     useEffect(() => {
-        const canvas = lienzo.current
+        const oficina = lienzo.current
+        const fondo = ciudad.current
         let cuadro = 0
-        let dibujar
-        // La oficina se adapta a la pantalla: a lo ancho o a lo alto
+        let dibujos = []
+        // El tamaño de cada pixel depende del alto de la pantalla
         function medir() {
-            const { width, height } = canvas.getBoundingClientRect()
-            const pixel = Math.max(2, Math.round((Math.min(width, height) / 230) * 2) / 2)
-            dibujar = crearPortada(canvas, Math.ceil(width / pixel), Math.ceil(height / pixel))
-            dibujar(cuadro)
+            dibujos = [[fondo, crearCiudad, 260], [oficina, crearPortada, 285]].map(([canvas, crear, alto]) => {
+                const { width, height } = canvas.getBoundingClientRect()
+                const pixel = Math.max(1.5, Math.round((height / alto) * 2) / 2)
+                return crear(canvas, Math.ceil(width / pixel), Math.ceil(height / pixel))
+            })
+            pintar()
         }
+        const pintar = () => dibujos.forEach((dibujar) => dibujar(cuadro))
         const observador = new ResizeObserver(medir)
-        observador.observe(canvas)
+        observador.observe(oficina)
+        observador.observe(fondo)
         medir()
         const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches
-        const reloj = quieto ? 0 : setInterval(() => dibujar(++cuadro), 120)
+        const reloj = quieto ? 0 : setInterval(() => {
+            cuadro++
+            pintar()
+        }, 120)
         return () => {
             observador.disconnect()
             clearInterval(reloj)
@@ -61,6 +71,7 @@ export default function Inicio() {
 
     return (
         <main className="inicio">
+            <canvas ref={ciudad} className="ciudad" aria-hidden="true" />
             <div className="portada">
                 <h1 aria-label="Mundialito de Canchitas">
                     <span>MUNDIALITO</span>
@@ -78,7 +89,7 @@ export default function Inicio() {
                 </nav>
                 {error && <p className="aviso-inicio" role="status">{error}</p>}
             </div>
-            <div className="oficina-larga">
+            <div className="oficina-alta">
                 <canvas ref={lienzo} aria-hidden="true" />
             </div>
         </main>

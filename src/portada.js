@@ -1,6 +1,6 @@
 // La portada: la oficina vista desde arriba y un poco inclinada.
 // Los escritorios van contra tres paredes, con las sillas por dentro y los osos mirando hacia afuera.
-// En el centro hay tres mesas redondas vacías, una debajo de otra.
+// Es angosta y alta. En el centro hay tres mesas redondas vacías, una debajo de otra.
 import { caja, mezclar } from './escenas.js'
 import { mini } from './mini.js'
 import { osos } from './osos.js'
@@ -16,8 +16,7 @@ const MESA = 18
 const ESQUINA = PARED.lado + 34
 
 // Reparte puestos iguales y pegados entre dos puntos
-function puestos(desde, hasta, largo) {
-    const cantidad = Math.max(1, Math.floor((hasta - desde) / largo))
+function puestos(desde, hasta, cantidad) {
     const paso = (hasta - desde) / cantidad
     return Array.from({ length: cantidad }, (_, i) => ({ centro: Math.round(desde + paso * (i + 0.5)), largo: Math.floor(paso) - 1 }))
 }
@@ -131,40 +130,29 @@ function monitorHorizontal(c, x, y, largo, t, n) {
         c.fillStyle = '#14111b'
         c.fillRect(x + d, base - 16, 1, 16)
         if (Math.abs(d) >= mitad) continue
-        c.fillStyle = ['#12324a', '#14402a', '#2b1b4a', '#3d1a24'][n % 4]
+        c.fillStyle = '#1b2233'
         c.fillRect(x + d, base - 15, 1, 13)
     }
     pantalla(c, x, y, mitad, curva, t, n)
 }
 
-// Lo que se ve en cada pantalla
+// Todos programan: líneas de código que se van escribiendo
+const sintaxis = ['#7dff9a', '#6fe3ff', '#ff9ad5', '#ffd667']
 function pantalla(c, x, y, mitad, curva, t, n) {
-    const p = (d, alto, w, h, tono) => {
+    const p = (d, fila, w, tono) => {
         c.fillStyle = tono
-        for (let i = 0; i < w; i++) if (Math.abs(d + i) < mitad - 1) c.fillRect(x + d + i, y + curva(d + i) - 15 + alto, 1, h)
+        for (let i = 0; i < w; i++) if (Math.abs(d + i) < mitad - 1) c.fillRect(x + d + i, y + curva(d + i) - 13 + fila * 2, 1, 1)
     }
-    if (n % 4 === 0) {
-        for (let f = 0; f < 4; f++) {
-            p(-mitad + 3 + (f % 2) * 3, 2 + f * 3, 6 + ((t + f * 5) % 9), 1, '#7dff9a')
-            p(2, 2 + f * 3, 5 + ((f * 7) % 10), 1, '#6fe3ff')
-        }
-    } else if (n % 4 === 1) {
-        // Partido de fútbol
-        p(-mitad + 2, 1, mitad * 2 - 4, 11, '#2f8f4f')
-        p(0, 1, 1, 11, '#d7ecc8')
-        p(Math.round(Math.sin(t / 5 + n) * (mitad - 6)), 6 + (t % 3), 2, 2, '#ffffff')
-        p(-mitad + 4, 5 + Math.round(Math.sin(t / 4) * 3), 2, 4, '#ff5a5f')
-        p(mitad - 6, 5 + Math.round(Math.cos(t / 4) * 3), 2, 4, '#6fa8ff')
-    } else if (n % 4 === 2) {
-        // Marcianitos
-        for (let f = 0; f < 4; f++) p(-12 + f * 7 + Math.floor(t / 4) % 4, 2 + (f % 2) * 3, 4, 2, '#ff7ab8')
-        p(Math.round(Math.sin(t / 6 + n) * 10), 10, 4, 2, '#7dff9a')
-        p(2, 9 - (t % 6), 1, 2, '#ffffff')
-    } else {
-        // Gráfico
-        for (let i = 0; i < 8; i++) {
-            const alto = 3 + Math.round(Math.abs(Math.sin(t / 14 + i)) * 7)
-            p(-mitad + 4 + i * 5, 12 - alto, 3, alto, '#ffb347')
+    const sube = Math.floor((t + n * 11) / 26)
+    const escribe = (t + n * 11) % 26
+    for (const [inicio, seccion] of [[-mitad + 3, 0], [2, 1]]) {
+        for (let fila = 0; fila < 5; fila++) {
+            const k = fila + sube + seccion * 5 + n
+            const sangria = (k * 2) % 6
+            const largo = 5 + ((k * 7) % (mitad - 13))
+            const actual = fila === 4 && seccion === 0
+            p(inicio + sangria, fila, actual ? Math.min(largo, escribe) : largo, sintaxis[k % 4])
+            if (actual && t % 4 < 2) p(inicio + sangria + Math.min(largo, escribe) + 1, fila, 1, '#ffffff')
         }
     }
 }
@@ -173,8 +161,6 @@ function pantalla(c, x, y, mitad, curva, t, n) {
 function monitorVertical(c, x, y, largo, derecha, t, n) {
     const mitad = Math.floor(largo / 2)
     const s = derecha ? -1 : 1
-    const fondo = ['#1d5f8a', '#2f8f4f', '#5a3a9a', '#a3472f'][n % 4]
-    const brillo = ['#7dff9a', '#ffffff', '#ff7ab8', '#ffd23f'][n % 4]
     const tira = (px, ancho, yy, alto, tono) => {
         c.fillStyle = tono
         c.fillRect(s > 0 ? px : px - ancho + 1, yy, ancho, alto)
@@ -184,18 +170,17 @@ function monitorVertical(c, x, y, largo, derecha, t, n) {
         const punta = Math.abs(d) >= mitad - 1
         tira(px - s * 4, 11, y + d - 10, 13, '#14111b')
         tira(px - s * 3, 3, y + d - 10, 12, punta ? '#14111b' : '#e9ebf0')
-        tira(px, 6, y + d - 10, 12, punta ? '#14111b' : fondo)
-        if (!punta && (d + Math.floor(t / 3) + 90) % 9 === 0) tira(px + s * 2, 2, y + d - 10, 1, brillo)
+        tira(px, 6, y + d - 10, 12, punta ? '#14111b' : '#1b2233')
+        // Líneas de código
+        const k = d + mitad + Math.floor((t + n * 11) / 10)
+        if (!punta && k % 3 === 0) tira(px + s, 2 + (k % 4), y + d - 10, 1, sintaxis[(k / 3) % 4])
     }
 }
 
-// Qué hace cada oso: escribe, parpadea, celebra o duerme
+// Todos programan: mueven las manos y a veces parpadean
 function animo(n, t) {
-    const serio = lista[n % lista.length].serio
-    const reloj = (t + n * 37) % 130
-    if (n % 9 === 4 && !serio) return { gesto: 'dormido', salto: 0, manos: 0 }
-    if (reloj < 12 && !serio) return { gesto: 'feliz', salto: [0, 2, 4, 2][reloj % 4], manos: reloj }
-    return { gesto: reloj % 34 === 0 ? 'parpadeo' : '', salto: 0, manos: Math.floor(t / 2) + n }
+    const reloj = (t + n * 37) % 34
+    return { gesto: reloj === 0 ? 'parpadeo' : '', manos: Math.floor(t / 2) + n }
 }
 
 // Mesa redonda
@@ -260,31 +245,24 @@ export function crearPortada(lienzo, W, H) {
     const base = crearBase(W, H)
     const { arriba, lado, abajo } = PARED
 
-    const filas = puestos(ESQUINA, W - ESQUINA, 44)
-    const columnas = puestos(arriba + MESA + 17, H - abajo - 8, 33)
+    const filas = puestos(ESQUINA, W - ESQUINA, 2)
+    const columnas = puestos(arriba + MESA + 22, H - abajo - 10, 4)
     const total = filas.length + columnas.length
 
     // Tres mesas redondas en el centro, con la misma separación
     const zona = { arriba: arriba + 56, abajo: H - abajo - 10 }
     const tercio = (zona.abajo - zona.arriba) / 3
-    const ry = Math.max(8, Math.min(15, Math.floor((tercio - 17) / 2)))
+    const ry = Math.max(8, Math.min(13, Math.floor((tercio - 17) / 2)))
     const rx = Math.min(Math.round(ry * 2.1), Math.floor((W - 130) / 2))
     const mesas = [0, 1, 2].map((i) => ({ x: Math.round(W / 2), y: Math.round(zona.arriba + tercio * (i + 0.5)) - 2 }))
 
     const color = (n) => tonos[(n * 3 + Math.floor(n / 5)) % tonos.length]
     function oso(n, x, y, mira, t, espejo = false) {
-        const { gesto, salto, manos } = animo(n, t)
+        const { gesto, manos } = animo(n, t)
         c.save()
-        c.translate(x, y - salto)
+        c.translate(x, y)
         if (espejo) c.scale(-1, 1)
         c.drawImage(mini(lista[n % lista.length], color(n), mira, gesto, manos % 2), -16, -32)
-        if (gesto === 'dormido' && mira !== 'arriba') {
-            const r = [1, 2, 2, 3, 2, 2][Math.floor(t / 4) % 6]
-            c.fillStyle = '#4f9fc4'
-            c.fillRect(6, -17 - r, r * 2 + 2, r * 2 + 2)
-            c.fillStyle = '#c9eefb'
-            c.fillRect(7, -16 - r, r * 2, r * 2)
-        }
         c.restore()
     }
     // Para los que miran a la izquierda, se da vuelta todo

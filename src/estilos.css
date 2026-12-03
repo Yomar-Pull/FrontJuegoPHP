@@ -279,15 +279,16 @@ kbd { display: inline-block; margin-right: 6px; padding: 6px 8px; font: inherit;
 .sala > .cuenta { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: rgb(61 32 20 / .6); }
 .cuenta b { font-weight: 400; font-size: clamp(56px, 16vw, 220px); color: #ffd23f; text-shadow: 6px 6px 0 #c2452d, 12px 12px 0 #3d2014; animation: numero .5s steps(6); }
 /* Pantalla de inicio */
-.inicio { min-height: 100%; display: flex; flex-direction: column; background: repeating-linear-gradient(90deg, #f1dfb9 0 32px, #ead4a6 32px 64px); }
-.oficina-larga { position: relative; flex: 1; min-height: 420px; }
-.oficina-larga canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
-.portada { padding: clamp(18px, 3.4vh, 36px) 20px clamp(18px, 3vh, 32px); display: grid; justify-items: center; gap: clamp(18px, 3vh, 30px); }
+.inicio { position: relative; min-height: 100%; display: flex; align-items: center; justify-content: space-evenly; gap: 24px; padding: 0 clamp(16px, 3vw, 56px); background: #a98b78; }
+.ciudad { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.oficina-alta { position: relative; flex: none; height: min(100vh - 48px, 69vw); aspect-ratio: 2 / 3; box-shadow: 18px 18px 0 rgb(43 36 64 / .62); }
+.oficina-alta canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.portada { position: relative; display: grid; justify-items: center; gap: clamp(24px, 6vh, 56px); }
 .inicio h1 { position: static; text-align: center; pointer-events: auto; font-weight: 400; line-height: 1; }
-.inicio h1 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 14px 30px; }
-.inicio h1 span, .inicio h1 small { display: block; margin: 0; font-size: clamp(24px, min(4.4vw, 8vh), 84px); color: #ffd23f; text-shadow: 4px 0 0 #3d2014, -4px 0 0 #3d2014, 0 4px 0 #3d2014, 0 -4px 0 #3d2014, 4px 8px 0 #c2222e, 8px 12px 0 #3d2014; animation: titulo .7s steps(9) both; }
-.inicio h1 small { font-size: clamp(16px, min(2.6vw, 5vh), 50px); color: #fff6e0; animation-delay: .25s; }
-.menu { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 8px; background: #fff6e0; border: 6px solid #3d2014; box-shadow: 6px 6px 0 rgb(61 32 20 / .4); animation: sube-menu .5s steps(6) both .6s; }
+.inicio h1 { display: grid; justify-items: center; gap: clamp(16px, 2vw, 34px); }
+.inicio h1 span, .inicio h1 small { display: block; margin: 0; font-size: clamp(24px, 4.1vw, 84px); color: #ffd23f; text-shadow: 4px 0 0 #3d2014, -4px 0 0 #3d2014, 0 4px 0 #3d2014, 0 -4px 0 #3d2014, 4px 8px 0 #c2222e, 8px 12px 0 #3d2014; animation: titulo .7s steps(9) both; }
+.inicio h1 small { font-size: clamp(16px, 2.5vw, 50px); color: #fff6e0; animation-delay: .25s; }
+.menu { width: clamp(250px, 30vw, 460px); display: grid; gap: 4px; padding: 12px; background: #fff6e0; border: 6px solid #3d2014; box-shadow: 6px 6px 0 rgb(61 32 20 / .4); animation: sube-menu .5s steps(6) both .6s; }
 .menu a { position: relative; min-height: 50px; padding: 10px 22px 10px 44px; display: grid; align-items: center; font-size: clamp(13px, 1.25vw, 19px); line-height: 1.3; color: #3d2014; text-decoration: none; }
 .menu a::before { content: ''; position: absolute; left: 16px; top: 50%; width: 16px; height: 20px; margin-top: -10px; background: #c2222e; clip-path: polygon(0 0, 25% 0, 25% 20%, 50% 20%, 50% 35%, 75% 35%, 75% 45%, 100% 45%, 100% 55%, 75% 55%, 75% 65%, 50% 65%, 50% 80%, 25% 80%, 25% 100%, 0 100%); opacity: 0; }
 .menu a:hover, .menu a:focus-visible { background: #ffd23f; outline: 0; }
@@ -339,11 +340,12 @@ kbd { display: inline-block; margin-right: 6px; padding: 6px 8px; font: inherit;
 @keyframes elegida { 50% { transform: scale(1.06); } }
 @media (max-width: 600px) {
     .unirse .volver { position: static; }
-    .inicio { min-height: max(100%, 820px); }
-    .oficina-larga { min-height: 560px; }
+    .inicio { flex-direction: column; justify-content: flex-start; gap: 0; padding: 0; }
+    .ciudad { height: 300px; }
+    .oficina-alta { width: 100%; height: auto; max-width: 420px; box-shadow: none; }
     .inicio h1 span, .inicio h1 small { text-shadow: 2px 0 0 #3d2014, -2px 0 0 #3d2014, 0 2px 0 #3d2014, 0 -2px 0 #3d2014, 2px 5px 0 #c2222e; }
-    .portada { padding: 22px 12px 18px; gap: 18px; }
-    .inicio h1 { flex-direction: column; align-items: center; gap: 12px; }
+    .portada { width: 100%; padding: 22px 12px 18px; gap: 18px; }
+    .inicio h1 { gap: 12px; }
     .inicio h1 span { font-size: 30px; }
     .inicio h1 small { font-size: 18px; }
     .menu { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
