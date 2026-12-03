@@ -3,6 +3,7 @@ import Personaje from './Personaje.jsx'
 import { participantesDe, unirse } from './api.js'
 import { osos } from './osos.js'
 import { colores } from './personajes.js'
+import { inicio } from './rutas.js'
 import { borrarUnido, guardarUnido, leerUnido } from './sesion.js'
 
 const claves = Object.keys(osos)
@@ -90,6 +91,7 @@ function Elegir({ entrar }) {
                 <button disabled={enviando}>{enviando ? 'UNIENDO...' : '¡UNIRME!'}</button>
             </div>
             <p className="error" role="alert">{error}</p>
+            <a className="volver" href={inicio}>Volver al inicio</a>
         </form>
     )
 }

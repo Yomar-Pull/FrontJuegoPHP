@@ -9,7 +9,7 @@ npm run dev
 
 La API debe estar encendida en el puerto 8100.
 
-- `http://localhost:5180` abre la jornada que está en juego.
+- `http://localhost:5180` abre la pantalla de inicio.
 - `http://localhost:5180/?jornada=2` abre una jornada específica.
 - `http://localhost:5180/?demo` usa datos de mentira, sin API.
 - `http://localhost:5180/?sala` crea una jornada y abre la sala de espera. Con `&jornada=2` abre la sala de esa jornada.

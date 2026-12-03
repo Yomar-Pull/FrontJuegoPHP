@@ -4,7 +4,7 @@ import Trofeo from './Trofeo.jsx'
 import { puntosDe } from './Equipo.jsx'
 import { esDemo, marcadorDe, traerHistorial } from './api.js'
 import { colorDeEquipo } from './personajes.js'
-import { nuevaPartida } from './rutas.js'
+import { inicio, nuevaPartida } from './rutas.js'
 
 const POR_PAGINA = 12
 const OSOS = 3
@@ -29,7 +29,10 @@ export default function Historial() {
             <header>
                 <h1>Historial</h1>
                 {partidas?.length > 0 && <p>{partidas.length === 1 ? '1 partida jugada' : `${partidas.length} partidas jugadas`}</p>}
-                <a className="boton" href={nuevaPartida}>NUEVA PARTIDA</a>
+                <nav>
+                    <a className="boton suave" href={inicio}>INICIO</a>
+                    <a className="boton" href={nuevaPartida}>NUEVA PARTIDA</a>
+                </nav>
             </header>
             {error && (
                 <div className="nota" role="alert">

@@ -6,7 +6,7 @@ import Victoria from './Victoria.jsx'
 import Fondo from './Fondo.jsx'
 import { escenaDe } from './juegos.js'
 import { colorDeEquipo } from './personajes.js'
-import { nuevaPartida, verHistorial } from './rutas.js'
+import { inicio, nuevaPartida } from './rutas.js'
 
 const chispas = [0, 1, 2, 3, 4, 5, 6, 7]
 
@@ -133,7 +133,7 @@ export default function App() {
             {terminada && (
                 <nav className="salidas">
                     <a className="boton" href={nuevaPartida}>OTRA PARTIDA</a>
-                    <a className="boton" href={verHistorial}>HISTORIAL</a>
+                    <a className="boton" href={inicio}>INICIO</a>
                 </nav>
             )}
             {jugando && preguntando && <Terminar equipos={equipos} ganador={primero} terminar={terminar} cerrar={() => setPreguntando(false)} />}

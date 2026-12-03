@@ -278,12 +278,35 @@ kbd { display: inline-block; margin-right: 6px; padding: 6px 8px; font: inherit;
 .abiertas a:focus-visible { outline: 4px solid #1f5fb5; }
 .sala > .cuenta { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: rgb(61 32 20 / .6); }
 .cuenta b { font-weight: 400; font-size: clamp(56px, 16vw, 220px); color: #ffd23f; text-shadow: 6px 6px 0 #c2452d, 12px 12px 0 #3d2014; animation: numero .5s steps(6); }
+/* Pantalla de inicio */
+.inicio { min-height: 100%; display: flex; flex-direction: column; background: repeating-linear-gradient(90deg, #f1dfb9 0 32px, #ead4a6 32px 64px); }
+.oficina-larga { position: relative; flex: 1; min-height: 420px; }
+.oficina-larga canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.portada { padding: clamp(18px, 3.4vh, 36px) 20px clamp(18px, 3vh, 32px); display: grid; justify-items: center; gap: clamp(18px, 3vh, 30px); }
+.inicio h1 { position: static; text-align: center; pointer-events: auto; font-weight: 400; line-height: 1; }
+.inicio h1 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 14px 30px; }
+.inicio h1 span, .inicio h1 small { display: block; margin: 0; font-size: clamp(24px, min(4.4vw, 8vh), 84px); color: #ffd23f; text-shadow: 4px 0 0 #3d2014, -4px 0 0 #3d2014, 0 4px 0 #3d2014, 0 -4px 0 #3d2014, 4px 8px 0 #c2222e, 8px 12px 0 #3d2014; animation: titulo .7s steps(9) both; }
+.inicio h1 small { font-size: clamp(16px, min(2.6vw, 5vh), 50px); color: #fff6e0; animation-delay: .25s; }
+.menu { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 8px; background: #fff6e0; border: 6px solid #3d2014; box-shadow: 6px 6px 0 rgb(61 32 20 / .4); animation: sube-menu .5s steps(6) both .6s; }
+.menu a { position: relative; min-height: 50px; padding: 10px 22px 10px 44px; display: grid; align-items: center; font-size: clamp(13px, 1.25vw, 19px); line-height: 1.3; color: #3d2014; text-decoration: none; }
+.menu a::before { content: ''; position: absolute; left: 16px; top: 50%; width: 16px; height: 20px; margin-top: -10px; background: #c2222e; clip-path: polygon(0 0, 25% 0, 25% 20%, 50% 20%, 50% 35%, 75% 35%, 75% 45%, 100% 45%, 100% 55%, 75% 55%, 75% 65%, 50% 65%, 50% 80%, 25% 80%, 25% 100%, 0 100%); opacity: 0; }
+.menu a:hover, .menu a:focus-visible { background: #ffd23f; outline: 0; }
+.menu a:focus-visible { box-shadow: inset 0 0 0 4px #3d2014; }
+.menu a:hover::before, .menu a:focus-visible::before { opacity: 1; animation: flecha .6s steps(2) infinite; }
+.menu small { display: block; margin-top: 6px; max-width: 220px; font-size: 12px; overflow-wrap: anywhere; }
+.menu .en-curso { color: #a81d28; }
+.menu .en-curso::before { opacity: 1; }
+.aviso-inicio { padding: 12px 14px; max-width: 480px; font-size: 12px; line-height: 1.6; color: #fff6e0; background: #3d2014; }
+@keyframes titulo { from { transform: translateY(-60vh); } 75% { transform: translateY(12px); } }
+@keyframes sube-menu { from { transform: translateY(40px); opacity: 0; } }
+@keyframes flecha { 50% { transform: translateX(6px); } }
+
 /* Historial: vitrina de trofeos */
 .historial { min-height: 100%; padding: 28px clamp(16px, 4vw, 56px) 56px; display: flex; flex-direction: column; gap: 24px; color: #3d2014; background: repeating-linear-gradient(90deg, #f1dfb9 0 32px, #ead4a6 32px 64px); }
 .historial header { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; }
 .historial h1 { position: static; font-size: clamp(22px, 3.4vw, 44px); color: #c2222e; text-shadow: none; }
 .historial header p { font-size: 13px; line-height: 1.5; }
-.historial header .boton { margin-left: auto; }
+.historial nav { margin-left: auto; display: flex; flex-wrap: wrap; gap: 16px; }
 .historial a:focus-visible, .historial button:focus-visible { outline: 4px solid #1f5fb5; outline-offset: 3px; }
 .nota { margin: 8vh auto; max-width: 520px; padding: 24px; display: grid; justify-items: center; gap: 18px; font-size: 14px; line-height: 1.8; text-align: center; background: #fff6e0; border: 4px solid #3d2014; }
 .vitrina { list-style: none; margin: 0; padding: 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; background: #8a5530; border: 6px solid #3d2014; box-shadow: inset 0 6px 0 #b0703a, inset 0 -6px 0 #6e3d18; }
@@ -306,17 +329,30 @@ kbd { display: inline-block; margin-right: 6px; padding: 6px 8px; font: inherit;
 .marcador span { font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .placa small { font-size: 12px; line-height: 1.6; color: #5f3d25; overflow-wrap: anywhere; }
 .mas { align-self: center; }
-.ver-historial { justify-self: center; padding: 10px; font-size: 13px; color: #1f5fb5; }
-.ver-historial:focus-visible { outline: 4px solid #1f5fb5; }
+.volver { justify-self: center; grid-column: 1 / -1; padding: 10px; font-size: 13px; color: #1f5fb5; }
+.unirse .volver { position: absolute; left: 0; top: 0; }
+.volver:focus-visible { outline: 4px solid #1f5fb5; }
 @keyframes llega-izq { from { transform: translateX(-60vw); } 85% { transform: translateX(10px); } }
 @keyframes llega-der { from { transform: translateX(60vw); } 85% { transform: translateX(-10px); } }
 @keyframes baja-cartel { from { transform: translateY(-40px); opacity: 0; } }
 @keyframes numero { from { transform: scale(2.6); opacity: 0; } }
 @keyframes elegida { 50% { transform: scale(1.06); } }
 @media (max-width: 600px) {
+    .unirse .volver { position: static; }
+    .inicio { min-height: max(100%, 820px); }
+    .oficina-larga { min-height: 560px; }
+    .inicio h1 span, .inicio h1 small { text-shadow: 2px 0 0 #3d2014, -2px 0 0 #3d2014, 0 2px 0 #3d2014, 0 -2px 0 #3d2014, 2px 5px 0 #c2222e; }
+    .portada { padding: 22px 12px 18px; gap: 18px; }
+    .inicio h1 { flex-direction: column; align-items: center; gap: 12px; }
+    .inicio h1 span { font-size: 30px; }
+    .inicio h1 small { font-size: 18px; }
+    .menu { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+    .menu a { min-height: 48px; padding: 8px 4px 8px 26px; font-size: 12px; line-height: 1.4; }
+    .menu a::before { left: 5px; }
     .historial { padding: 20px 16px 40px; }
     .historial header { flex-direction: column; text-align: center; }
-    .historial header .boton { margin: 0; }
+    .historial nav { margin: 0; justify-content: center; gap: 12px; }
+    .historial nav .boton { padding: 18px 12px; font-size: 12px; }
     .vitrina { grid-template-columns: minmax(0, 1fr); padding: 12px; gap: 12px; }
     .hueco { padding: 0 6px 10px 2px; gap: 3px; }
     .premiado span { padding: 4px 3px; }

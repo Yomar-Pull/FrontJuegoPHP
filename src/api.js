@@ -43,13 +43,7 @@ export const esDemo = parametros.has('demo')
 export async function traerTodo() {
     if (esDemo) return structuredClone(demo)
 
-    let id = parametros.get('jornada')
-    if (!id) {
-        const jornadas = await pedir('/jornadas')
-        const elegida = jornadas.find((j) => j.estado === 'en_juego') ?? jornadas.at(-1)
-        if (!elegida) throw new Error('Todavía no hay jornadas')
-        id = elegida.id
-    }
+    const id = parametros.get('jornada')
     const [jornada, equipos] = await Promise.all([
         pedir(`/jornadas/${id}`),
         pedir(`/jornadas/${id}/marcador`),
@@ -214,6 +208,12 @@ const salaDemo = {
     juego: { id: 3, nombre: 'Futbolín' },
     personas: [],
     equipos: [],
+}
+
+export async function partidasEnCurso() {
+    if (esDemo) return [demo.jornada]
+    const jornadas = await pedir('/jornadas')
+    return jornadas.filter((j) => j.estado === 'en_juego').reverse().slice(0, 2)
 }
 
 export async function jornadasAbiertas() {
