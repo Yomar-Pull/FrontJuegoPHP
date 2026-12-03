@@ -4,7 +4,7 @@ import { colorDeEquipo } from './personajes.js'
 
 export const puntosDe = (equipo) => Number(equipo.puntaje?.valor ?? 0)
 
-export default function Equipo({ equipo, turno, gana, terminada, perdio, puntosRival, ocupado, cambiar }) {
+export default function Equipo({ equipo, turno, gana, terminada, empate, perdio, puntosRival, ocupado, cambiar }) {
     const color = colorDeEquipo(equipo.nombre, turno)
     const puntos = puntosDe(equipo)
     const antes = useRef(puntos)
@@ -32,7 +32,7 @@ export default function Equipo({ equipo, turno, gana, terminada, perdio, puntosR
         return () => clearTimeout(reloj)
     }, [puntosRival])
 
-    const pasos = terminada && gana ? 'celebra' : perdio ? 'mareo' : baile.pasos
+    const pasos = terminada && (gana || empate) ? 'celebra' : perdio ? 'mareo' : baile.pasos
     const animo = cambio ? (cambio.diferencia > 0 ? 'sube' : 'baja') : ''
     const lado = turno % 2 === 0 ? 'izquierda' : 'derecha'
 
@@ -63,7 +63,7 @@ export default function Equipo({ equipo, turno, gana, terminada, perdio, puntosR
             </div>
             <div className="botones">
                 {terminada ? (
-                    gana && <b className="cartel">¡GANADOR!</b>
+                    (gana || empate) && <b className="cartel">{gana ? '¡GANADOR!' : '¡EMPATE!'}</b>
                 ) : (
                     <>
                         <button disabled={ocupado || puntos < 1} onClick={() => cambiar(equipo, -1)} aria-label={`Quitar un punto a ${equipo.nombre}`}>-1</button>

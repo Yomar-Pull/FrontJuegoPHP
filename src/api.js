@@ -70,6 +70,14 @@ export async function guardarPuntos(equipoId, valor) {
     })
 }
 
+export async function finalizarJornada(id) {
+    if (esDemo) {
+        demo.jornada.estado = 'finalizada'
+        return
+    }
+    await pedir(`/jornadas/${id}/finalizar`, { method: 'POST' })
+}
+
 // Busca la jornada por su código y guarda a la persona con su oso
 export async function unirse(codigo, nombre, personaje) {
     if (esDemo) {
