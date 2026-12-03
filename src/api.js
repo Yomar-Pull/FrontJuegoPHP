@@ -78,6 +78,42 @@ export async function finalizarJornada(id) {
     await pedir(`/jornadas/${id}/finalizar`, { method: 'POST' })
 }
 
+const historialDemo = [
+    ['Futbolín', 5, 3], ['Billar', 2, 4], ['Arcade', 3, 3], ['Jenga gigante', 1, 0], ['UNO', 6, 7],
+].map(([juego, rojo, azul], i) => ({ id: 5 - i, juego: { nombre: juego }, rojo, azul }))
+
+// Las partidas terminadas, de la más nueva a la más antigua
+export async function traerHistorial() {
+    if (esDemo) {
+        return historialDemo.map(({ id, juego, rojo, azul }, i) => ({
+            id,
+            juego,
+            jornada: { id, nombre: 'Viernes de juegos' },
+            ganadorId: rojo === azul ? null : rojo > azul ? 1 : 2,
+            fecha: Date.now() - i * 7 * 24 * 3600 * 1000,
+        }))
+    }
+    const [resultados, juegos] = await Promise.all([pedir('/historial'), pedir('/juegos')])
+    return resultados
+        .sort((a, b) => b.id - a.id)
+        .map((r) => ({
+            id: r.id,
+            juego: juegos.find((j) => j.id === r.jornada.juego_id) ?? null,
+            jornada: r.jornada,
+            ganadorId: r.equipo_ganador_id,
+            fecha: r.created_at,
+        }))
+}
+
+export async function marcadorDe(jornadaId) {
+    if (esDemo) {
+        const { rojo, azul } = historialDemo.find((p) => p.id === jornadaId)
+        return demo.equipos.map((e, i) => ({ ...e, puntaje: { valor: i ? azul : rojo } }))
+    }
+    const equipos = await pedir(`/jornadas/${jornadaId}/marcador`)
+    return equipos.sort((a, b) => a.id - b.id)
+}
+
 // Busca la jornada por su código y guarda a la persona con su oso
 export async function unirse(codigo, nombre, personaje) {
     if (esDemo) {

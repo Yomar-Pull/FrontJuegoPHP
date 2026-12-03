@@ -3,6 +3,7 @@ import Oficina from './Oficina.jsx'
 import Personaje from './Personaje.jsx'
 import { crearJornada, esDemo, iniciarJornada, jornadasAbiertas, repartirEquipos, traerSala } from './api.js'
 import { colorDeEquipo, colores } from './personajes.js'
+import { verHistorial } from './rutas.js'
 
 const parametros = new URLSearchParams(location.search)
 const dir = (pantalla, id) => `/?${pantalla}${esDemo ? '&demo' : ''}&jornada=${id}`
@@ -60,6 +61,7 @@ function Crear() {
                     {abiertas.map((j) => <a key={j.id} href={dir('sala', j.id)}>{j.nombre}</a>)}
                 </div>
             )}
+            <a className="ver-historial" href={verHistorial}>Ver historial</a>
         </form>
     )
 }

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { puntosDe } from './Equipo.jsx'
 import Personaje from './Personaje.jsx'
-import { esDemo } from './api.js'
 import { colorDeEquipo } from './personajes.js'
+import { nuevaPartida } from './rutas.js'
 
 const papelitos = Array.from({ length: 48 }, (_, n) => ({
     left: `${(n * 37) % 100}%`,
@@ -10,8 +10,6 @@ const papelitos = Array.from({ length: 48 }, (_, n) => ({
     animationDelay: `${1 + ((n * 13) % 30) / 10}s`,
     animationDuration: `${2 + (n % 5) * 0.4}s`,
 }))
-
-export const nuevaPartida = `/?sala${esDemo ? '&demo' : ''}`
 
 // Con un ganador celebra su equipo. Sin ganador es empate y celebran los que tienen más puntos
 export default function Victoria({ equipos, ganador }) {
