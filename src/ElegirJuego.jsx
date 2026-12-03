@@ -1,0 +1,221 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import Cartel from './Cartel.jsx'
+import Fondo from './Fondo.jsx'
+import { buscarJornada, cerrarVotacion, esDemo, sortear, traerVotacion, votar } from './api.js'
+import { escenaDe, estiloDe } from './juegos.js'
+import { colores } from './personajes.js'
+import { leerUnido } from './sesion.js'
+
+const dormir = (ms) => new Promise((listo) => setTimeout(listo, ms))
+
+export default function ElegirJuego() {
+    const [datos, setDatos] = useState(null)
+    const [error, setError] = useState('')
+    const [marcado, setMarcado] = useState(null)
+    const [luz, setLuz] = useState(null)
+    const [resultado, setResultado] = useState(null)
+    const [ocupado, setOcupado] = useState(false)
+    const [voto, setVoto] = useState(null)
+    const conocido = useRef(undefined)
+    const turno = useRef(0)
+    const ocupadoRef = useRef(false)
+    const jornadaId = useRef(null)
+    const alTeclear = useRef(null)
+
+    // La luz corre por las casillas, cada vez más lento, y para en el elegido
+    const girar = useCallback(async (ids, elegido) => {
+        if (ids.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            const pasos = Math.ceil(16 / ids.length) * ids.length + ids.indexOf(elegido)
+            for (let i = 0; i <= pasos; i++) {
+                setLuz(ids[i % ids.length])
+                await dormir(60 + 340 * (i / pasos) ** 3)
+            }
+        }
+        setLuz(elegido)
+        await dormir(700)
+        setLuz(null)
+        setResultado(elegido)
+    }, [])
+
+    const cargar = useCallback(async () => {
+        if (ocupadoRef.current) return
+        const mio = turno.current
+        try {
+            jornadaId.current ??= await buscarJornada(leerUnido()?.jornada.id)
+            const nuevos = await traerVotacion(jornadaId.current)
+            if (mio !== turno.current) return
+            setDatos(nuevos)
+            setError((antes) => (antes.startsWith('La API') ? '' : antes))
+            // Otra persona eligió el juego: aquí también se ve la ruleta
+            const elegido = nuevos.jornada.juego_id
+            if (conocido.current === undefined) {
+                conocido.current = elegido
+            } else if (elegido && elegido !== conocido.current) {
+                conocido.current = elegido
+                ocupadoRef.current = true
+                setOcupado(true)
+                await girar(nuevos.juegos.map((j) => j.id), elegido)
+                ocupadoRef.current = false
+                setOcupado(false)
+            }
+        } catch (e) {
+            if (mio === turno.current) setError(e.message)
+        }
+    }, [girar])
+
+    // Consulta la API cada 2 segundos
+    useEffect(() => {
+        cargar()
+        const reloj = setInterval(cargar, 2000)
+        return () => clearInterval(reloj)
+    }, [cargar])
+
+    useEffect(() => {
+        const escuchar = (e) => alTeclear.current?.(e)
+        window.addEventListener('keydown', escuchar)
+        return () => window.removeEventListener('keydown', escuchar)
+    }, [])
+
+    // Hace una acción sin que la consulta de cada 2 segundos se cruce
+    async function hacer(accion) {
+        if (ocupadoRef.current) return
+        turno.current++
+        ocupadoRef.current = true
+        setOcupado(true)
+        setError('')
+        try {
+            await accion()
+        } catch (e) {
+            setError(e.message)
+        }
+        ocupadoRef.current = false
+        setOcupado(false)
+        cargar()
+    }
+
+    if (!datos) return <main className="modos"><p className="error">{error || 'CARGANDO...'}</p></main>
+
+    const { jornada, juegos, votos } = datos
+    const guardado = leerUnido()
+    const persona = guardado?.jornada.id === jornada.id ? guardado.participante : null
+    const abierta = jornada.estado === 'creada'
+    const total = juegos.reduce((suma, j) => suma + (votos[j.id] ?? 0), 0)
+    const maximo = Math.max(0, ...juegos.map((j) => votos[j.id] ?? 0))
+    const juegoDe = (id) => juegos.find((j) => j.id === id)
+    const ganador = juegoDe(resultado)
+    const actual = juegoDe(jornada.juego_id)
+    const partida = esDemo ? '/?demo' : `/?jornada=${jornada.id}`
+    const sala = `/?sala${esDemo ? '&demo' : ''}&jornada=${jornada.id}`
+
+    const enviarVoto = () => hacer(async () => {
+        await votar(jornada.id, persona.id, elegido.id)
+        setVoto(elegido.id)
+        setDatos({ ...datos, votos: { ...votos, [elegido.id]: (votos[elegido.id] ?? 0) + 1 } })
+    })
+
+    const alAzar = () => hacer(async () => {
+        const juego = await sortear(jornada.id)
+        conocido.current = juego.id
+        await girar(juegos.map((j) => j.id), juego.id)
+    })
+
+    const contar = () => hacer(async () => {
+        const nueva = await cerrarVotacion(jornada.id)
+        conocido.current = nueva.juego_id
+        // Solo gira entre los empatados
+        const { votos: ultimos } = await traerVotacion(jornada.id)
+        const mayor = Math.max(...Object.values(ultimos))
+        const ids = juegos.map((j) => j.id).filter((id) => ultimos[id] === mayor)
+        await girar(ids.includes(nueva.juego_id) ? ids : [nueva.juego_id], nueva.juego_id)
+    })
+
+    const elegido = juegoDe(marcado) ?? juegos[0]
+    const puedeVotar = abierta && persona && !voto && !ocupado && Boolean(elegido)
+
+    // Las flechas cambian de cartel y Enter vota
+    alTeclear.current = (e) => {
+        if (resultado || ocupado || !juegos.length || e.target.closest('a, button')) return
+        const paso = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
+        if (paso) {
+            e.preventDefault()
+            const n = juegos.indexOf(elegido) + paso
+            setMarcado(juegos[(n + juegos.length) % juegos.length].id)
+        }
+        if (e.key === 'Enter' && puedeVotar) enviarVoto()
+    }
+
+    let ayuda = ''
+    if (!abierta) ayuda = 'Esta jornada ya empezó o terminó. El juego no se puede cambiar.'
+    else if (voto) ayuda = `¡Votaste por ${juegoDe(voto)?.nombre}!`
+    else if (!persona) ayuda = 'Para votar, primero únete a la jornada.'
+    else ayuda = 'Solo puedes votar una vez.'
+
+    return (
+        <main className="modos">
+            <header>
+                <h1>ELIGE EL JUEGO</h1>
+                <div className="raya" />
+                <p>{jornada.nombre}{actual && !ocupado && ` · Juego actual: ${actual.nombre}`}</p>
+            </header>
+            <fieldset className={juegos.length > 6 ? 'carteles muchos' : 'carteles'}>
+                <legend>Juegos</legend>
+                {juegos.map((juego) => {
+                    const cantidad = votos[juego.id] ?? 0
+                    const activo = luz ? luz === juego.id : elegido === juego
+                    return (
+                        <CartelJuego key={juego.id} activo={activo}>
+                            <input type="radio" name="juego" checked={elegido === juego} disabled={ocupado} onChange={() => setMarcado(juego.id)} />
+                            <Cartel estilo={estiloDe(juego)} variante={juego.id} activo={activo} />
+                            {voto === juego.id && <em>TU VOTO</em>}
+                            <b>{juego.nombre}</b>
+                            <span className={cantidad > 0 && cantidad === maximo ? 'lider' : ''}>{cantidad} {cantidad === 1 ? 'voto' : 'votos'}</span>
+                        </CartelJuego>
+                    )
+                })}
+            </fieldset>
+            <p className="error" role="alert">{error}</p>
+            <footer>
+                <div className="pistas">
+                    <span className="solo-teclado"><kbd>←</kbd><kbd>→</kbd> Mover</span>
+                    {puedeVotar && <span className="solo-teclado"><kbd>Enter</kbd> Votar</span>}
+                    <span role="status">{ayuda}</span>
+                </div>
+                <div className="datos">
+                    {abierta ? (
+                        <>
+                            <a className="boton suave" href={sala}>SALA</a>
+                            <button className="suave" disabled={ocupado || total === 0} onClick={contar}>CONTAR VOTOS</button>
+                            <button className="suave" disabled={ocupado || juegos.length === 0} onClick={alAzar}>SORTEAR</button>
+                            {persona && !voto && <button disabled={!puedeVotar} onClick={enviarVoto}>VOTAR</button>}
+                            {!persona && <a className="boton" href={esDemo ? '/?unirse&demo' : `/?unirse&codigo=${encodeURIComponent(jornada.codigo_acceso)}`}>UNIRME</a>}
+                        </>
+                    ) : (
+                        <a className="boton" href={partida}>VER PARTIDA</a>
+                    )}
+                </div>
+            </footer>
+            {ganador && (
+                <div className="resultado" role="dialog" aria-modal="true" aria-label={`Juego elegido: ${ganador.nombre}`}>
+                    <Fondo color={colores.amarillo} escena={escenaDe(ganador)} turno="unico" />
+                    <p>JUEGO ELEGIDO</p>
+                    <h1>{ganador.nombre}</h1>
+                    <div className="datos">
+                        <a className="boton" href={abierta ? sala : partida} autoFocus>{abierta ? 'IR A LA SALA' : 'VER PARTIDA'}</a>
+                        {abierta && <button className="suave" onClick={() => setResultado(null)}>CAMBIAR JUEGO</button>}
+                    </div>
+                </div>
+            )}
+        </main>
+    )
+}
+
+function CartelJuego({ activo, children }) {
+    const cartel = useRef(null)
+
+    // En pantallas chicas, la fila se mueve sola hasta el cartel elegido
+    useEffect(() => {
+        if (activo) cartel.current.scrollIntoView({ block: 'nearest', inline: 'center' })
+    }, [activo])
+
+    return <label ref={cartel} className={activo ? 'cartel-juego activo' : 'cartel-juego'}>{children}</label>
+}

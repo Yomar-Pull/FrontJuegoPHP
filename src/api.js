@@ -1,0 +1,227 @@
+import { ordenar } from './juegos.js'
+
+async function pedir(ruta, opciones) {
+    const res = await fetch('/api' + ruta, {
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        ...opciones,
+    })
+    const datos = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(datos.message || 'La API no responde. Revisa que Laravel esté encendido.')
+    return datos
+}
+
+// ?demo&otros cambia los osos de la demo
+const otros = new URLSearchParams(location.search).has('otros')
+const demo = {
+    jornada: { id: 0, nombre: 'Jornada demo', estado: new URLSearchParams(location.search).has('final') ? 'finalizada' : 'en_juego', juego_id: 1 },
+    juego: { nombre: new URLSearchParams(location.search).get('juego') ?? 'Futbolín' },
+    equipos: [
+        {
+            id: 1,
+            nombre: 'Equipo Rojo',
+            puntaje: { valor: new URLSearchParams(location.search).has('final') ? 5 : 0 },
+            participantes: [
+                { id: 1, nombre: 'Ana', personaje: otros ? 'lentes' : 'normal' },
+                { id: 2, nombre: 'Luis', personaje: otros ? 'corona' : 'bandana' },
+            ],
+        },
+        {
+            id: 2,
+            nombre: 'Equipo Azul',
+            puntaje: { valor: 0 },
+            participantes: [
+                { id: 3, nombre: 'Marta', personaje: otros ? 'gorra' : 'audifonos' },
+                { id: 4, nombre: 'Pedro', personaje: otros ? 'normal' : 'corona' },
+            ],
+        },
+    ],
+}
+
+const parametros = new URLSearchParams(location.search)
+export const esDemo = parametros.has('demo')
+
+export async function traerTodo() {
+    if (esDemo) return structuredClone(demo)
+
+    let id = parametros.get('jornada')
+    if (!id) {
+        const jornadas = await pedir('/jornadas')
+        const elegida = jornadas.find((j) => j.estado === 'en_juego') ?? jornadas.at(-1)
+        if (!elegida) throw new Error('Todavía no hay jornadas')
+        id = elegida.id
+    }
+    const [jornada, equipos] = await Promise.all([
+        pedir(`/jornadas/${id}`),
+        pedir(`/jornadas/${id}/marcador`),
+    ])
+    const juego = jornada.juego_id ? await pedir(`/juegos/${jornada.juego_id}`) : null
+    equipos.sort((a, b) => a.id - b.id)
+    return { jornada, juego, equipos }
+}
+
+export async function guardarPuntos(equipoId, valor) {
+    if (esDemo) {
+        demo.equipos.find((e) => e.id === equipoId).puntaje.valor = valor
+        return
+    }
+    await pedir(`/equipos/${equipoId}/puntaje`, {
+        method: 'PUT',
+        body: JSON.stringify({ valor }),
+    })
+}
+
+// Busca la jornada por su código y guarda a la persona con su oso
+export async function unirse(codigo, nombre, personaje) {
+    if (esDemo) {
+        const participante = { id: Date.now(), nombre, personaje }
+        unidosDemo.push(participante)
+        return { participante, jornada: { id: 0, nombre: demo.jornada.nombre } }
+    }
+
+    const jornadas = await pedir('/jornadas')
+    const jornada = jornadas.find((j) => j.codigo_acceso.toUpperCase() === codigo)
+    if (!jornada) throw new Error('Ese código no existe')
+    if (jornada.estado === 'finalizada') throw new Error('Esa jornada ya terminó')
+    try {
+        const participante = await pedir(`/jornadas/${encodeURIComponent(jornada.codigo_acceso)}/unirse`, {
+            method: 'POST',
+            body: JSON.stringify({ nombre, personaje }),
+        })
+        return { participante, jornada: { id: jornada.id, nombre: jornada.nombre } }
+    } catch (e) {
+        // Si la base de datos no acepta nombres repetidos, lo dice con palabras simples
+        if (e.message.includes('UNIQUE')) throw new Error('Ese nombre ya está usado. Prueba con otro.')
+        throw e
+    }
+}
+
+const unidosDemo = []
+export async function participantesDe(jornadaId) {
+    if (esDemo) return [...demo.equipos.flatMap((e) => e.participantes), ...unidosDemo]
+    return pedir(`/jornadas/${jornadaId}/participantes`)
+}
+
+const votacionDemo = {
+    jornada: { id: 0, nombre: demo.jornada.nombre, estado: 'creada', juego_id: null, codigo_acceso: 'DEMO' },
+    juegos: [
+        ['Billar'], ['Arcade'], ['Futbolín'], ['Jenga gigante'], ['Monopolio'],
+        ['UNO', 'cartas'], ['Ping pong', 'pelota'], ['Dardos', 'punteria'], ['FIFA', 'videojuego'],
+        ['Ludo', 'mesa'], ['Torre de vasos', 'destreza'], ['Póker', 'cartas'], ['Torneo', 'otro'],
+    ].map(([nombre, tipo], i) => ({ id: i + 1, nombre, tipo, disponible: true })),
+    votos: { 1: 1, 3: 2, 5: 2 },
+}
+const alguno = (lista) => lista[Math.floor(Math.random() * lista.length)]
+
+// Usa ?jornada=ID, si no la jornada a la que te uniste, si no la última que no empezó
+export async function buscarJornada(unida) {
+    if (esDemo) return 0
+    if (parametros.get('jornada')) return parametros.get('jornada')
+    if (unida) return unida
+    const jornadas = await pedir('/jornadas')
+    const elegida = jornadas.findLast((j) => j.estado === 'creada') ?? jornadas.at(-1)
+    if (!elegida) throw new Error('Todavía no hay jornadas')
+    return elegida.id
+}
+
+export async function traerVotacion(id) {
+    if (esDemo) return structuredClone(votacionDemo)
+    const [jornada, todos, votos] = await Promise.all([
+        pedir(`/jornadas/${id}`),
+        pedir('/juegos'),
+        pedir(`/jornadas/${id}/votos`),
+    ])
+    const juegos = ordenar(todos.filter((j) => Number(j.disponible) || j.id === jornada.juego_id))
+    return { jornada, juegos, votos }
+}
+
+export async function votar(jornadaId, participanteId, juegoId) {
+    if (esDemo) {
+        votacionDemo.votos[juegoId] = (votacionDemo.votos[juegoId] ?? 0) + 1
+        return
+    }
+    await pedir(`/jornadas/${jornadaId}/votos`, {
+        method: 'POST',
+        body: JSON.stringify({ participante_id: participanteId, juego_id: juegoId }),
+    })
+}
+
+export async function sortear(id) {
+    if (esDemo) {
+        const juego = alguno(votacionDemo.juegos)
+        votacionDemo.jornada.juego_id = juego.id
+        return juego
+    }
+    return pedir(`/jornadas/${id}/sorteo`, { method: 'POST' })
+}
+
+export async function cerrarVotacion(id) {
+    if (esDemo) {
+        const { votos, jornada } = votacionDemo
+        const mayor = Math.max(...Object.values(votos))
+        jornada.juego_id = Number(alguno(Object.keys(votos).filter((k) => votos[k] === mayor)))
+        return structuredClone(jornada)
+    }
+    return pedir(`/jornadas/${id}/votacion`, { method: 'POST' })
+}
+
+// Sala de espera
+const salaDemo = {
+    jornada: { id: 0, nombre: 'Jornada demo', estado: 'creada', juego_id: 3, codigo_acceso: 'DEMO42' },
+    juego: { id: 3, nombre: 'Futbolín' },
+    personas: [],
+    equipos: [],
+}
+
+export async function jornadasAbiertas() {
+    if (esDemo) return []
+    const jornadas = await pedir('/jornadas')
+    return jornadas.filter((j) => j.estado === 'creada').reverse().slice(0, 4)
+}
+
+export async function crearJornada(nombre) {
+    if (esDemo) return { id: 0 }
+    return pedir('/jornadas', { method: 'POST', body: JSON.stringify({ nombre }) })
+}
+
+export async function traerSala(id) {
+    if (esDemo) {
+        // En la demo llega una persona cada 2 segundos
+        const [a, b] = demo.equipos.map((e) => e.participantes)
+        const todos = [a[0], b[0], a[1], b[1]]
+        if (salaDemo.personas.length < todos.length) salaDemo.personas.push(todos[salaDemo.personas.length])
+        return structuredClone(salaDemo)
+    }
+    const [jornada, personas, equipos] = await Promise.all([
+        pedir(`/jornadas/${id}`),
+        pedir(`/jornadas/${id}/participantes`),
+        pedir(`/jornadas/${id}/marcador`),
+    ])
+    const juego = jornada.juego_id ? await pedir(`/juegos/${jornada.juego_id}`) : null
+    equipos.sort((a, b) => a.id - b.id)
+    return { jornada, juego, personas, equipos }
+}
+
+// Crea los dos equipos si faltan y reparte a todos al azar
+export async function repartirEquipos(id, equipos) {
+    if (esDemo) {
+        const mezcla = [...salaDemo.personas].sort(() => Math.random() - 0.5)
+        salaDemo.equipos = ['Equipo Rojo', 'Equipo Azul'].map((nombre, i) => ({ id: i + 1, nombre, participantes: mezcla.filter((_, n) => n % 2 === i) }))
+        return structuredClone(salaDemo.equipos)
+    }
+    let faltan = 2 - equipos.length
+    for (const nombre of ['Equipo Rojo', 'Equipo Azul']) {
+        if (faltan < 1 || equipos.some((e) => e.nombre === nombre)) continue
+        await pedir(`/jornadas/${id}/equipos`, { method: 'POST', body: JSON.stringify({ nombre }) })
+        faltan--
+    }
+    const repartidos = await pedir(`/jornadas/${id}/repartir`, { method: 'POST' })
+    return repartidos.sort((a, b) => a.id - b.id)
+}
+
+export async function iniciarJornada(id) {
+    if (esDemo) {
+        salaDemo.jornada.estado = 'en_juego'
+        return
+    }
+    await pedir(`/jornadas/${id}/iniciar`, { method: 'POST' })
+}
