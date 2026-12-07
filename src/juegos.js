@@ -12,6 +12,17 @@ const tipos = {
     otro: 'arena',
 }
 
+// Nombres para mostrar de cada tipo, en el orden del formulario
+export const nombresTipo = {
+    mesa: 'De mesa',
+    cartas: 'Cartas',
+    pelota: 'Pelota',
+    punteria: 'Puntería',
+    videojuego: 'Videojuego',
+    destreza: 'Destreza',
+    otro: 'Otro',
+}
+
 const limpiar = (texto) => (texto ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 
 // Primero busca un dibujo propio por el nombre, después usa el tipo
@@ -22,6 +33,9 @@ export function estiloDe(juego) {
     const tipo = limpiar(juego?.tipo)
     return Object.hasOwn(tipos, tipo) ? tipo : 'otro'
 }
+
+// Billar, Arcade y Futbolín no se pueden ocultar
+export const esFijo = (juego) => fijos.includes(estiloDe(juego))
 
 export function escenaDe(juego) {
     const estilo = estiloDe(juego)

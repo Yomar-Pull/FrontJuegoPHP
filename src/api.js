@@ -202,6 +202,38 @@ export async function cerrarVotacion(id) {
     return pedir(`/jornadas/${id}/votacion`, { method: 'POST' })
 }
 
+// Catálogo de juegos
+const catalogoDemo = votacionDemo.juegos.map((j) => ({ ...j, tipo: j.tipo ?? 'otro' }))
+
+export async function traerJuegos() {
+    if (esDemo) return structuredClone(catalogoDemo)
+    return pedir('/juegos')
+}
+
+export async function crearJuego(datos) {
+    if (esDemo) {
+        if (catalogoDemo.some((j) => j.nombre.toLowerCase() === datos.nombre.toLowerCase())) throw new Error('Ya hay un juego con ese nombre.')
+        catalogoDemo.push({ id: catalogoDemo.length + 1, disponible: true, ...datos })
+        return
+    }
+    try {
+        await pedir('/juegos', { method: 'POST', body: JSON.stringify(datos) })
+    } catch (e) {
+        if (e.message.includes('taken')) throw new Error('Ya hay un juego con ese nombre.')
+        if (e.message.includes('tipo')) throw new Error('Ese tipo de juego no existe.')
+        throw e
+    }
+}
+
+export async function cambiarDisponible(id) {
+    if (esDemo) {
+        const juego = catalogoDemo.find((j) => j.id === id)
+        juego.disponible = !juego.disponible
+        return
+    }
+    await pedir(`/juegos/${id}/disponible`, { method: 'PATCH' })
+}
+
 // Sala de espera
 const salaDemo = {
     jornada: { id: 0, nombre: 'Jornada demo', estado: 'creada', juego_id: 3, codigo_acceso: 'DEMO42' },

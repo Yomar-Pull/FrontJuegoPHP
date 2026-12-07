@@ -333,6 +333,50 @@ kbd { display: inline-block; margin-right: 6px; padding: 6px 8px; font: inherit;
 .volver { justify-self: center; grid-column: 1 / -1; padding: 10px; font-size: 13px; color: #1f5fb5; }
 .unirse .volver { position: absolute; left: 0; top: 0; }
 .volver:focus-visible { outline: 4px solid #1f5fb5; }
+/* Catálogo de juegos */
+.catalogo { min-height: 100%; padding: 28px clamp(16px, 4vw, 56px) 56px; display: flex; flex-direction: column; gap: 24px; position: relative; color: #3d2014; background: #a98b78; }
+.fondo-ciudad { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.catalogo > :not(.fondo-ciudad) { position: relative; }
+.letrero { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding: 14px 20px; background: #fff6e0; border: 6px solid #3d2014; box-shadow: 8px 8px 0 rgb(43 36 64 / .62); }
+.catalogo header { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; }
+.catalogo h1 { position: static; font-size: clamp(22px, 3.4vw, 44px); color: #c2222e; text-shadow: none; }
+.catalogo header p { font-size: 13px; line-height: 1.5; }
+.catalogo nav { margin-left: auto; display: flex; flex-wrap: wrap; gap: 16px; }
+.catalogo nav .boton { box-shadow: 0 6px 0 #3d2014; }
+.catalogo a:focus-visible, .catalogo button:focus-visible, .catalogo input:focus-visible { outline: 4px solid #1f5fb5; outline-offset: 3px; }
+.catalogo-cuerpo { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); align-items: start; gap: 24px; }
+.nuevo-juego { position: sticky; top: 16px; padding: 20px; display: grid; gap: 16px; background: #fff6e0; border: 6px solid #3d2014; box-shadow: 8px 8px 0 rgb(43 36 64 / .62); }
+.nuevo-juego h2 { font-size: 16px; color: #c2222e; text-shadow: none; text-align: left; }
+.vista-cartel { justify-self: center; width: 132px; display: grid; text-align: center; color: #fff6e0; background: #7a4a2a; border: 6px solid #7a4a2a; outline: 4px solid #3d2014; }
+.vista-cartel canvas { display: block; width: 100%; aspect-ratio: 96 / 168; image-rendering: pixelated; }
+.vista-cartel b { padding: 10px 4px; font-weight: 400; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.nuevo-juego > label { display: grid; gap: 10px; font-size: 12px; }
+.nuevo-juego input:not([type=radio]) { font: inherit; font-size: 14px; width: 100%; min-height: 50px; padding: 12px; color: #1a1026; background: #fff; border: 4px solid #3d2014; border-radius: 0; }
+.nuevo-juego input::placeholder { color: #8d7f6c; }
+.tipos { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.tipos legend { margin-bottom: 10px; padding: 0; font-size: 12px; }
+.tipo-opcion { position: relative; padding: 10px 10px; font-size: 11px; cursor: pointer; background: #ecd6ab; border: 3px solid #3d2014; }
+.tipo-opcion input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.tipo-opcion.activa { color: #fff6e0; background: #c2452d; }
+.tipo-opcion:has(:focus-visible) { outline: 4px solid #1f5fb5; outline-offset: 2px; }
+.nuevo-juego .error, .aviso-ok { min-height: 0; font-size: 12px; line-height: 1.6; text-align: left; }
+.nuevo-juego .error:empty, .aviso-ok:empty, .ficha .error:empty { display: none; }
+.aviso-ok { color: #1d7a3e; }
+.nuevo-juego button:disabled, .ficha button:disabled { background: #cdbb9b; color: #5c4a38; box-shadow: 0 6px 0 #a08c6c; }
+.estante { list-style: none; margin: 0; padding: 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; background: #8a5530; border: 6px solid #3d2014; box-shadow: inset 0 6px 0 #b0703a, inset 0 -6px 0 #6e3d18, 8px 8px 0 rgb(43 36 64 / .62); }
+.ficha { position: relative; display: grid; grid-template-columns: 76px minmax(0, 1fr); background: #ecd6ab; border: 4px solid #3d2014; }
+.ficha canvas { display: block; width: 76px; aspect-ratio: 96 / 168; image-rendering: pixelated; border-right: 4px solid #3d2014; }
+.ficha-datos { padding: 12px 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.ficha b { font-weight: 400; font-size: 12px; line-height: 1.4; color: #a81d28; overflow-wrap: anywhere; }
+.ficha .tipo { padding: 4px 6px; font-size: 10px; color: #fff6e0; background: #3d2014; }
+.ficha p { font-size: 10px; line-height: 1.6; overflow-wrap: anywhere; }
+.ficha button { margin-top: auto; min-height: 40px; padding: 10px; font-size: 11px; box-shadow: 0 4px 0 #a86a08; }
+.ficha .siempre { margin-top: auto; font-size: 10px; line-height: 1.5; color: #1d7a3e; }
+.ficha .error { text-align: left; font-size: 10px; }
+.ficha.oculta { background: #cdbb9b; }
+.ficha.oculta canvas { filter: grayscale(1) brightness(.7); }
+.ficha.oculta b { color: #5c4a38; }
+.ficha em { position: absolute; left: -6px; top: 12px; padding: 6px; font-style: normal; font-size: 10px; color: #fff6e0; background: #3d2014; box-shadow: 3px 3px 0 #1a1026; }
 @keyframes llega-izq { from { transform: translateX(-60vw); } 85% { transform: translateX(10px); } }
 @keyframes llega-der { from { transform: translateX(60vw); } 85% { transform: translateX(-10px); } }
 @keyframes baja-cartel { from { transform: translateY(-40px); opacity: 0; } }
@@ -382,6 +426,14 @@ kbd { display: inline-block; margin-right: 6px; padding: 6px 8px; font: inherit;
     .casilla span { font-size: 12px; }
     .datos > * { flex: 1 1 100%; text-align: center; }
     .datos label { text-align: left; }
+    .catalogo { padding: 20px 16px 40px; }
+    .catalogo header { flex-direction: column; text-align: center; }
+    .letrero { justify-content: center; width: 100%; }
+    .catalogo nav { margin: 0; justify-content: center; gap: 12px; }
+    .catalogo nav .boton { padding: 18px 12px; font-size: 12px; }
+    .catalogo-cuerpo { grid-template-columns: minmax(0, 1fr); }
+    .nuevo-juego { position: static; }
+    .estante { grid-template-columns: minmax(0, 1fr); padding: 12px; gap: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
     *, *::before { animation-duration: .01s !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; }

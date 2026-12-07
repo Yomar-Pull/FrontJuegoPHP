@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { crearCiudad } from './ciudad.js'
 import { crearPortada } from './portada.js'
 import { partidasEnCurso } from './api.js'
-import { nuevaPartida, unirme, verHistorial, verPartida } from './rutas.js'
+import { nuevaPartida, unirme, verHistorial, verJuegos, verPartida } from './rutas.js'
 
 export default function Inicio() {
     const lienzo = useRef(null)
@@ -86,6 +86,7 @@ export default function Inicio() {
                     <a href={nuevaPartida}><span>CREAR PARTIDA</span></a>
                     <a href={unirme}><span>UNIRME</span></a>
                     <a href={verHistorial}><span>HISTORIAL</span></a>
+                    <a href={verJuegos}><span>JUEGOS</span></a>
                 </nav>
                 {error && <p className="aviso-inicio" role="status">{error}</p>}
             </div>
