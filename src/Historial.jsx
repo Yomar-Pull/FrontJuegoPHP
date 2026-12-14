@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import FondoCiudad from './FondoCiudad.jsx'
 import Personaje from './Personaje.jsx'
 import Trofeo from './Trofeo.jsx'
 import { puntosDe } from './Equipo.jsx'
@@ -26,9 +27,12 @@ export default function Historial() {
 
     return (
         <main className="historial">
+            <FondoCiudad />
             <header>
-                <h1>Historial</h1>
-                {partidas?.length > 0 && <p>{partidas.length === 1 ? '1 partida jugada' : `${partidas.length} partidas jugadas`}</p>}
+                <div className="letrero">
+                    <h1>Historial</h1>
+                    {partidas?.length > 0 && <p>{partidas.length === 1 ? '1 partida jugada' : `${partidas.length} partidas jugadas`}</p>}
+                </div>
                 <nav>
                     <a className="boton suave" href={inicio}>INICIO</a>
                     <a className="boton" href={nuevaPartida}>NUEVA PARTIDA</a>

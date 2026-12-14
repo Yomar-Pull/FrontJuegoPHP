@@ -216,13 +216,8 @@ export async function crearJuego(datos) {
         catalogoDemo.push({ id: catalogoDemo.length + 1, disponible: true, ...datos })
         return
     }
-    try {
-        await pedir('/juegos', { method: 'POST', body: JSON.stringify(datos) })
-    } catch (e) {
-        if (e.message.includes('taken')) throw new Error('Ya hay un juego con ese nombre.')
-        if (e.message.includes('tipo')) throw new Error('Ese tipo de juego no existe.')
-        throw e
-    }
+    // La API ya manda el error en español en "message"
+    await pedir('/juegos', { method: 'POST', body: JSON.stringify(datos) })
 }
 
 export async function cambiarDisponible(id) {
