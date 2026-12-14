@@ -1,20 +1,14 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import Oficina from '../componentes/Oficina.jsx'
 import { cerrarSesion, iniciarSesion, registrar, usuarioActual } from '../api/api.js'
-import { inicio, unirme } from '../rutas/direcciones.js'
+import { entrar, inicio, unirme } from '../rutas/direcciones.js'
 
+// Con cuenta muestra MI CUENTA y sin cuenta, el formulario. La sala 3D que se ve detrás está en Bienvenida.jsx
 export default function Entrar() {
-    const [usuario, setUsuario] = useState(usuarioActual)
-
-    return (
-        <main className="sala">
-            <div className="escena">
-                <Oficina />
-                {usuario ? <Cuenta usuario={usuario} alSalir={() => setUsuario(null)} /> : <Formulario />}
-            </div>
-        </main>
-    )
+    // Al cerrar sesión se vuelve a esta misma dirección y se dibuja otra vez
+    useLocation()
+    const usuario = usuarioActual()
+    return usuario ? <Cuenta usuario={usuario} /> : <Formulario />
 }
 
 // Quien manda a esta pantalla dice a dónde volver con state={{ volver }}
@@ -45,8 +39,8 @@ function Formulario() {
     }
 
     return (
-        <form className="pizarra crear" onSubmit={enviar} noValidate>
-            <h1>{nueva ? 'CREAR CUENTA' : 'ENTRAR'}</h1>
+        <form className="panel crear" onSubmit={enviar} noValidate>
+            <h2>{nueva ? 'CREAR CUENTA' : 'ENTRAR'}</h2>
             <label>
                 Usuario
                 <input value={username} onChange={(e) => setUsername(e.target.value)} maxLength={255} autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus />
@@ -63,18 +57,19 @@ function Formulario() {
     )
 }
 
-function Cuenta({ usuario, alSalir }) {
+function Cuenta({ usuario }) {
+    const navegar = useNavigate()
     const [saliendo, setSaliendo] = useState(false)
 
     async function salir() {
         setSaliendo(true)
         await cerrarSesion()
-        alSalir()
+        navegar(entrar, { replace: true })
     }
 
     return (
-        <section className="pizarra crear">
-            <h1>MI CUENTA</h1>
+        <section className="panel crear">
+            <h2>MI CUENTA</h2>
             <p>Entraste como {usuario.username}</p>
             <button onClick={salir} disabled={saliendo}>{saliendo ? 'SALIENDO...' : 'CERRAR SESIÓN'}</button>
             <Link className="volver" to={inicio}>Volver al inicio</Link>

@@ -1,7 +1,7 @@
 // La ciudad de afuera, vista desde arriba: techos, calles, sombras y un parque
 const CALLE = 26
 const VEREDA = 5
-export const SOMBRA = 0.62
+const SOMBRA = 0.62
 
 // Siempre da el mismo número para el mismo lugar
 const azar = (n) => Math.abs(Math.sin(n * 127.1 + 3.7) * 43758.5) % 1
@@ -26,7 +26,7 @@ function cortes(largo, semilla, minimo, maximo) {
 }
 
 // Las capas quietas, para poner una encima de otra, y por dónde anda cada auto
-export function crearCapas(W, H) {
+function crearCapas(W, H) {
     const [suelo, s] = capa(W, H)
     const [sombras, m] = capa(W, H)
     const [techos, c] = capa(W, H)
@@ -182,7 +182,7 @@ export function crearCapas(W, H) {
 const pinturas = ['#d5404a', '#e9edf0', '#3f78c9', '#f0c23f', '#e58a3a', '#5aa07a']
 
 // Auto visto desde arriba. Mide 11 x 6, o 6 x 11 si es vertical
-export function auto(c, x, y, color, vertical) {
+function auto(c, x, y, color, vertical) {
     const r = (dx, dy, w, h, tono) => {
         c.fillStyle = tono
         if (vertical) c.fillRect(x + dy, y + dx, h, w)

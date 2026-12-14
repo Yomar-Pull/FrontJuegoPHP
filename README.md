@@ -23,6 +23,7 @@ La API debe estar encendida en el puerto 8100. En la carpeta de JuegosPHP: `php 
 | `/historial` | Partidas terminadas |
 | `/juegos` | Catálogo: crear juegos, ocultarlos o mostrarlos |
 | `/entrar` | Entrar, crear una cuenta o cerrar sesión |
+| `/celebraciones` | Para probar: muestra cada celebración sin jugar. No usa la API ni está en el menú |
 
 Los enlaces de antes (`/?unirse&codigo=ABC123`, `/?jornada=2`...) siguen funcionando.
 
@@ -40,9 +41,18 @@ src/
     Lienzo.jsx     el puente: pasa los datos de React a Phaser
     crearJuego.js  la configuración del juego y la lista de escenas
     acomodo.js     calcula las filas y el tamaño de los osos
-    escenas/       Inicio, Sala, Ruleta y Pelea. EscenaViva es la base de todas
-    objetos/       Oso, Osito (visto desde arriba), Marcador y textos
+    escenas/       Sala, Ruleta y Pelea. EscenaViva es la base de todas
+    objetos/       Oso, Marcador y textos
     dibujos/       el pixel art de los osos, el estadio, la ciudad...
+  tres/          todo lo 3D, con Three.js
+    Lienzo3D.jsx   el puente: pasa los datos de React a Three.js
+    crearMundo.js  la cámara, el tamaño y el dibujo en pixeles grandes
+    salaJuegos.js  la sala del inicio. "lugares" dice dónde mira la cámara en cada opción
+    victoria.js    el final: el remate, sube el equipo y la celebración
+    celebraciones.js  las ocho celebraciones y con cuántos osos se usa cada una
+    ring.js        el ring, las chispas y los dos osos que pelean en la sala
+    oso.js         los seis osos en 3D y sus gestos
+    piezas.js      cajas, tubos y colores con los que se arma todo
   api/           llamadas a Laravel, sesión y tipos de juegos
   rutas/
     rutas.jsx        qué pantalla abre cada dirección
@@ -59,6 +69,16 @@ src/
 Los osos se dibujan en `src/juego/dibujos/oso.js`. La letra es Press Start 2P (licencia OFL).
 
 Otras pruebas: `/partida/0?demo&juego=billar` cambia el fondo y `/partida/0?demo&final` muestra la celebración.
+
+### La sala 3D
+
+`Bienvenida.jsx` dibuja la sala una sola vez, detrás de ENTRAR, el menú y MI CUENTA. El letrero EN VIVO se enciende si hay partidas en curso.
+Para mover la cámara a otro lugar, se cambia `lugares` en `salaJuegos.js`. Three.js pesa unos 142 KB y también se carga con `lazy`.
+
+### Las celebraciones
+
+Se elige una según cuántos ganaron y el número de la partida, así todas las pantallas ven la misma. Suben al ring hasta 6 osos; los demás festejan al lado.
+Para agregar una, se suma a la lista de `celebraciones.js`: aparece sola en `/celebraciones` y en las partidas.
 
 ## Carteles de los juegos
 

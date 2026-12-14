@@ -1,10 +1,9 @@
 import { AUTO, Game, Scale } from 'phaser'
-import Inicio from './escenas/Inicio.js'
 import Pelea from './escenas/Pelea.js'
 import Ruleta from './escenas/Ruleta.js'
 import Sala from './escenas/Sala.js'
 
-const escenas = { Inicio, Pelea, Ruleta, Sala }
+const escenas = { Pelea, Ruleta, Sala }
 
 // Phaser dibuja los textos una sola vez, así que la letra tiene que estar lista antes
 await document.fonts.load('16px "Press Start 2P"').catch(() => {})

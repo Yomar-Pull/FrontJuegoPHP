@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { crearJuego } from './crearJuego.js'
 
 // El puente entre React y Phaser: React deja los datos en el "registry" del juego
-// y la escena ("Inicio", "Sala", "Ruleta" o "Pelea") se entera sola cuando cambian.
+// y la escena ("Sala", "Ruleta" o "Pelea") se entera sola cuando cambian.
 // alListo avisa cuando ya se ve y alTerminar cuando la escena terminó su animación.
 export default function Lienzo({ escena, datos, alListo, alTerminar }) {
     const caja = useRef(null)

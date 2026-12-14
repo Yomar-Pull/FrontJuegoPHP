@@ -150,7 +150,7 @@ function Pelea({ id }) {
             )}
             {jugando && preguntando && <Terminar equipos={equipos} ganador={primero} terminar={terminar} cerrar={() => setPreguntando(false)} />}
             {fin && <p className="fin" role="status">¡FIN!</p>}
-            {terminada && equipos.length > 0 && <Victoria equipos={equipos} ganador={ganador} />}
+            {terminada && equipos.length > 0 && <Victoria equipos={equipos} ganador={ganador} juego={juego} numero={jornada.id} />}
         </main>
     )
 }

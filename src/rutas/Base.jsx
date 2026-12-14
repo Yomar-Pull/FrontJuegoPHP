@@ -15,7 +15,7 @@ export default function Base() {
 
 // El inicio. Si llega un enlace de los de antes, lo manda a su dirección nueva.
 // El menú es para quien tiene cuenta: los demás pasan primero por ENTRAR.
-export function Portada() {
+export function Menu() {
     const [parametros] = useSearchParams()
     const nueva = direccionNueva(parametros)
     if (nueva) return <Navigate to={nueva} replace />

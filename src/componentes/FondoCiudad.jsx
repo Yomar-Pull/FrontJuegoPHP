@@ -9,7 +9,7 @@ export default function FondoCiudad() {
         const canvas = lienzo.current
         let cuadro = 0
         let dibujar = () => {}
-        // El tamaño de cada pixel depende del alto de la pantalla, igual que en el inicio
+        // El tamaño de cada pixel depende del alto de la pantalla
         function medir() {
             // Al cambiar de pantalla puede llegar un último aviso de tamaño
             if (!canvas.isConnected) return
