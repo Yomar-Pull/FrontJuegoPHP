@@ -1,14 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router'
 import Cartel from '../componentes/Cartel.jsx'
 import Fondo from '../componentes/Fondo.jsx'
-import { buscarJornada, cerrarVotacion, esDemo, miParticipante, puedeOrganizar, sortear, traerVotacion, votar } from '../api/api.js'
+import { buscarJornada, cerrarVotacion, miParticipante, puedeOrganizar, sortear, traerVotacion, votar } from '../api/api.js'
 import { escenaDe, estiloDe } from '../api/juegos.js'
 import { colores } from '../juego/dibujos/personajes.js'
 import { leerUnido } from '../api/sesion.js'
+import { unirme, verPartida, verSala } from '../rutas/direcciones.js'
 
 const dormir = (ms) => new Promise((listo) => setTimeout(listo, ms))
 
 export default function ElegirJuego() {
+    const { id } = useParams()
+    return <Votacion key={id} id={id} />
+}
+
+function Votacion({ id }) {
     const [datos, setDatos] = useState(null)
     const [error, setError] = useState('')
     const [marcado, setMarcado] = useState(null)
@@ -41,7 +48,7 @@ export default function ElegirJuego() {
         if (ocupadoRef.current) return
         const mio = turno.current
         try {
-            jornadaId.current ??= await buscarJornada(leerUnido()?.jornada.id)
+            jornadaId.current ??= id ?? await buscarJornada(leerUnido()?.jornada.id)
             const nuevos = await traerVotacion(jornadaId.current)
             if (mio !== turno.current) return
             setDatos(nuevos)
@@ -61,7 +68,7 @@ export default function ElegirJuego() {
         } catch (e) {
             if (mio === turno.current) setError(e.message)
         }
-    }, [girar])
+    }, [girar, id])
 
     // Consulta la API cada 2 segundos
     useEffect(() => {
@@ -105,8 +112,8 @@ export default function ElegirJuego() {
     const juegoDe = (id) => juegos.find((j) => j.id === id)
     const ganador = juegoDe(resultado)
     const actual = juegoDe(jornada.juego_id)
-    const partida = esDemo ? '/?demo' : `/?jornada=${jornada.id}`
-    const sala = `/?sala${esDemo ? '&demo' : ''}&jornada=${jornada.id}`
+    const partida = verPartida(jornada.id)
+    const sala = verSala(jornada.id)
 
     const enviarVoto = () => hacer(async () => {
         await votar(jornada.id, persona.id, elegido.id)
@@ -184,14 +191,14 @@ export default function ElegirJuego() {
                 <div className="datos">
                     {abierta ? (
                         <>
-                            <a className="boton suave" href={sala}>SALA</a>
+                            <Link className="boton suave" to={sala}>SALA</Link>
                             {organiza && <button className="suave" disabled={ocupado || total === 0} onClick={contar}>CONTAR VOTOS</button>}
                             {organiza && <button className="suave" disabled={ocupado || juegos.length === 0} onClick={alAzar}>SORTEAR</button>}
                             {persona && !voto && <button disabled={!puedeVotar} onClick={enviarVoto}>VOTAR</button>}
-                            {!persona && <a className="boton" href={esDemo ? '/?unirse&demo' : `/?unirse&codigo=${encodeURIComponent(jornada.codigo_acceso)}`}>UNIRME</a>}
+                            {!persona && <Link className="boton" to={unirme(jornada.codigo_acceso)}>UNIRME</Link>}
                         </>
                     ) : (
-                        <a className="boton" href={partida}>VER PARTIDA</a>
+                        <Link className="boton" to={partida}>VER PARTIDA</Link>
                     )}
                 </div>
             </footer>
@@ -201,7 +208,7 @@ export default function ElegirJuego() {
                     <p>JUEGO ELEGIDO</p>
                     <h1>{ganador.nombre}</h1>
                     <div className="datos">
-                        <a className="boton" href={abierta ? sala : partida} autoFocus>{abierta ? 'IR A LA SALA' : 'VER PARTIDA'}</a>
+                        <Link className="boton" to={abierta ? sala : partida} autoFocus>{abierta ? 'IR A LA SALA' : 'VER PARTIDA'}</Link>
                         {abierta && <button className="suave" onClick={() => setResultado(null)}>{organiza ? 'CAMBIAR JUEGO' : 'VER JUEGOS'}</button>}
                     </div>
                 </div>

@@ -11,6 +11,8 @@ export default function FondoCiudad() {
         let dibujar = () => {}
         // El tamaño de cada pixel depende del alto de la pantalla, igual que en el inicio
         function medir() {
+            // Al cambiar de pantalla puede llegar un último aviso de tamaño
+            if (!canvas.isConnected) return
             const { width, height } = canvas.getBoundingClientRect()
             const pixel = Math.max(1.5, Math.round((height / 260) * 2) / 2)
             dibujar = crearCiudad(canvas, Math.ceil(width / pixel), Math.ceil(height / pixel))

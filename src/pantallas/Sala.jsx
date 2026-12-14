@@ -1,18 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
 import Oficina from '../componentes/Oficina.jsx'
 import Personaje from '../componentes/Personaje.jsx'
-import { crearJornada, esDemo, iniciarJornada, jornadasAbiertas, miParticipante, puedeOrganizar, repartirEquipos, traerSala, usuarioActual } from '../api/api.js'
+import { crearJornada, iniciarJornada, jornadasAbiertas, miParticipante, puedeOrganizar, repartirEquipos, traerSala, usuarioActual } from '../api/api.js'
 import { colorDeEquipo, colores } from '../juego/dibujos/personajes.js'
-import { entrar, inicio, nuevaPartida } from '../rutas/rutas.js'
-
-const parametros = new URLSearchParams(location.search)
-const dir = (pantalla, id) => `/?${pantalla}${esDemo ? '&demo' : ''}&jornada=${id}`
+import { elegirJuego, entrar, inicio, nuevaPartida, unirme, verPartida, verSala } from '../rutas/direcciones.js'
 
 export default function Sala() {
-    const id = parametros.get('jornada')
+    const { id } = useParams()
     return (
         <main className="sala">
-            {id === null ? <div className="escena"><Oficina /><Crear /></div> : <Espera id={id} />}
+            {id === undefined ? <div className="escena"><Oficina /><Crear /></div> : <Espera key={id} id={id} />}
         </main>
     )
 }
@@ -22,6 +20,7 @@ const espera = (p) => (p.personaje === 'audifonos' ? 'cafe' : ['cafe', 'celular'
 
 // Crear una jornada o volver a una que no empezó
 function Crear() {
+    const navegar = useNavigate()
     const [nombre, setNombre] = useState('')
     const [abiertas, setAbiertas] = useState([])
     const [error, setError] = useState('')
@@ -39,7 +38,7 @@ function Crear() {
         setError('')
         try {
             const jornada = await crearJornada(nombre.trim())
-            location.href = dir('sala', jornada.id)
+            navegar(verSala(jornada.id))
         } catch (problema) {
             setError(problema.message)
             setEnviando(false)
@@ -60,22 +59,23 @@ function Crear() {
             ) : (
                 <>
                     <p>Para organizar una partida necesitas una cuenta.</p>
-                    <a className="boton" href={entrar(nuevaPartida)}>ENTRAR</a>
+                    <Link className="boton" to={entrar} state={{ volver: nuevaPartida }}>ENTRAR</Link>
                 </>
             )}
             <p className="error" role="alert">{error}</p>
             {abiertas.length > 0 && (
                 <div className="abiertas">
                     <p>O vuelve a una que no empezó:</p>
-                    {abiertas.map((j) => <a key={j.id} href={dir('sala', j.id)}>{j.nombre}</a>)}
+                    {abiertas.map((j) => <Link key={j.id} to={verSala(j.id)}>{j.nombre}</Link>)}
                 </div>
             )}
-            <a className="volver" href={inicio}>Volver al inicio</a>
+            <Link className="volver" to={inicio}>Volver al inicio</Link>
         </form>
     )
 }
 
 function Espera({ id }) {
+    const navegar = useNavigate()
     const [datos, setDatos] = useState(null)
     const [error, setError] = useState('')
     const [aviso, setAviso] = useState('')
@@ -113,10 +113,10 @@ function Espera({ id }) {
         if (cuenta === null) return
         const reloj = setTimeout(() => {
             if (cuenta > 0) setCuenta(cuenta - 1)
-            else location.href = esDemo ? '/?demo' : `/?jornada=${id}`
+            else navegar(verPartida(id), { replace: true })
         }, 800)
         return () => clearTimeout(reloj)
-    }, [cuenta, id])
+    }, [cuenta, id, navegar])
 
     async function hacer(accion) {
         if (ocupadoRef.current) return
@@ -175,7 +175,7 @@ function Espera({ id }) {
     else if (!juego) paso = 'Falta elegir el juego.'
 
     async function copiar() {
-        const enlace = `${location.origin}/?unirse&codigo=${encodeURIComponent(jornada.codigo_acceso)}${esDemo ? '&demo' : ''}`
+        const enlace = location.origin + unirme(jornada.codigo_acceso)
         try {
             await navigator.clipboard.writeText(enlace)
             setAviso('¡Enlace copiado!')
@@ -231,14 +231,14 @@ function Espera({ id }) {
                 <div className="datos">
                     {abierta ? (
                         <>
-                            {!usuarioActual() && <a className="boton suave" href={entrar(dir('sala', jornada.id))}>ENTRAR</a>}
-                            {!miParticipante(personas) && <a className="boton suave" href={`/?unirse${esDemo ? '&demo' : ''}&codigo=${encodeURIComponent(jornada.codigo_acceso)}`}>UNIRME</a>}
-                            <a className="boton suave" href={dir('elegir', jornada.id)}>{!organiza ? 'VOTAR JUEGO' : juego ? 'CAMBIAR JUEGO' : 'ELEGIR JUEGO'}</a>
+                            {!usuarioActual() && <Link className="boton suave" to={entrar} state={{ volver: verSala(jornada.id) }}>ENTRAR</Link>}
+                            {!miParticipante(personas) && <Link className="boton suave" to={unirme(jornada.codigo_acceso)}>UNIRME</Link>}
+                            <Link className="boton suave" to={elegirJuego(jornada.id)}>{!organiza ? 'VOTAR JUEGO' : juego ? 'CAMBIAR JUEGO' : 'ELEGIR JUEGO'}</Link>
                             {organiza && <button className={listo ? 'suave' : ''} disabled={ocupado || personas.length < 2} onClick={repartir}>{repartidos ? 'REPARTIR OTRA VEZ' : 'REPARTIR EQUIPOS'}</button>}
                             {organiza && <button disabled={ocupado || !listo} onClick={iniciar}>INICIAR</button>}
                         </>
                     ) : (
-                        <a className="boton" href={esDemo ? '/?demo' : `/?jornada=${jornada.id}`}>VER PARTIDA</a>
+                        <Link className="boton" to={verPartida(jornada.id)}>VER PARTIDA</Link>
                     )}
                 </div>
             </footer>

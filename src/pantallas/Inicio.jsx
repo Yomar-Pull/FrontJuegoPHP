@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { crearCiudad } from '../juego/dibujos/ciudad.js'
 import { crearPortada } from '../juego/dibujos/portada.js'
 import { partidasEnCurso, usuarioActual } from '../api/api.js'
-import { entrar, nuevaPartida, unirme, verHistorial, verJuegos, verPartida } from '../rutas/rutas.js'
+import { entrar, nuevaPartida, unirme, verHistorial, verJuegos, verPartida } from '../rutas/direcciones.js'
 
 export default function Inicio() {
     const lienzo = useRef(null)
@@ -19,6 +20,8 @@ export default function Inicio() {
         let dibujos = []
         // El tamaño de cada pixel depende del alto de la pantalla
         function medir() {
+            // Al cambiar de pantalla puede llegar un último aviso de tamaño
+            if (!oficina.isConnected) return
             dibujos = [[fondo, crearCiudad, 260], [oficina, crearPortada, 285]].map(([canvas, crear, alto]) => {
                 const { width, height } = canvas.getBoundingClientRect()
                 const pixel = Math.max(1.5, Math.round((height / alto) * 2) / 2)
@@ -80,15 +83,15 @@ export default function Inicio() {
                 </h1>
                 <nav ref={menu} className="menu" aria-label="Menú">
                     {enCurso.map((j) => (
-                        <a key={j.id} className="en-curso" href={verPartida(j.id)}>
+                        <Link key={j.id} className="en-curso" to={verPartida(j.id)}>
                             <span>VER PARTIDA <small>{j.nombre}</small></span>
-                        </a>
+                        </Link>
                     ))}
-                    <a href={nuevaPartida}><span>CREAR PARTIDA</span></a>
-                    <a href={unirme}><span>UNIRME</span></a>
-                    <a href={verHistorial}><span>HISTORIAL</span></a>
-                    <a href={verJuegos}><span>JUEGOS</span></a>
-                    <a href={entrar()}><span>{usuario ? <>MI CUENTA <small>{usuario.username}</small></> : 'ENTRAR'}</span></a>
+                    <Link to={nuevaPartida}><span>CREAR PARTIDA</span></Link>
+                    <Link to={unirme()}><span>UNIRME</span></Link>
+                    <Link to={verHistorial}><span>HISTORIAL</span></Link>
+                    <Link to={verJuegos}><span>JUEGOS</span></Link>
+                    <Link to={entrar}><span>{usuario ? <>MI CUENTA <small>{usuario.username}</small></> : 'ENTRAR'}</span></Link>
                 </nav>
                 {error && <p className="aviso-inicio" role="status">{error}</p>}
             </div>

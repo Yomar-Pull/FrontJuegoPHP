@@ -31,6 +31,11 @@ export function crearJuego(caja) {
         if (ancho && alto && (ancho !== juego.scale.width || alto !== juego.scale.height)) juego.scale.resize(ancho, alto)
     })
     observador.observe(caja)
-    juego.events.once('destroy', () => observador.disconnect())
+    juego.events.once('destroy', () => {
+        observador.disconnect()
+        // El navegador solo permite unos pocos lienzos WebGL a la vez y Phaser no suelta el suyo
+        const { gl } = juego.renderer
+        setTimeout(() => gl?.getExtension('WEBGL_lose_context')?.loseContext())
+    })
     return juego
 }

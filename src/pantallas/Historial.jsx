@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import FondoCiudad from '../componentes/FondoCiudad.jsx'
 import Personaje from '../componentes/Personaje.jsx'
 import Trofeo from '../componentes/Trofeo.jsx'
 import { puntosDe } from '../componentes/Equipo.jsx'
-import { esDemo, marcadorDe, traerHistorial } from '../api/api.js'
+import { marcadorDe, traerHistorial } from '../api/api.js'
 import { colorDeEquipo } from '../juego/dibujos/personajes.js'
-import { inicio, nuevaPartida } from '../rutas/rutas.js'
+import { inicio, nuevaPartida, verPartida } from '../rutas/direcciones.js'
 
 const POR_PAGINA = 12
 const OSOS = 3
@@ -34,8 +35,8 @@ export default function Historial() {
                     {partidas?.length > 0 && <p>{partidas.length === 1 ? '1 partida jugada' : `${partidas.length} partidas jugadas`}</p>}
                 </div>
                 <nav>
-                    <a className="boton suave" href={inicio}>INICIO</a>
-                    <a className="boton" href={nuevaPartida}>NUEVA PARTIDA</a>
+                    <Link className="boton suave" to={inicio}>INICIO</Link>
+                    <Link className="boton" to={nuevaPartida}>NUEVA PARTIDA</Link>
                 </nav>
             </header>
             {error && (
@@ -81,9 +82,9 @@ function Repisa({ partida }) {
 
     return (
         <li>
-            <a
+            <Link
                 className="repisa"
-                href={esDemo ? '/?demo&final' : `/?jornada=${partida.jornada.id}`}
+                to={verPartida(partida.jornada.id)}
                 onMouseEnter={() => setActiva(true)}
                 onMouseLeave={() => setActiva(false)}
                 onFocus={() => setActiva(true)}
@@ -115,7 +116,7 @@ function Repisa({ partida }) {
                     )}
                     <small>{partida.jornada.nombre}<br />{fecha(partida.fecha)}</small>
                 </div>
-            </a>
+            </Link>
         </li>
     )
 }

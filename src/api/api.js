@@ -80,10 +80,14 @@ export function puedeOrganizar(personas) {
     return Boolean(usuarioActual()?.es_admin) || (Boolean(yo) && (yo.pivot?.rol ?? 'organizador') === 'organizador')
 }
 
-export async function traerTodo() {
-    if (esDemo) return structuredClone(demo)
+export async function traerTodo(id) {
+    if (esDemo) {
+        // Las partidas del historial ya terminaron. Cualquier otra es la que se está jugando
+        const pasada = historialDemo.find((p) => p.id === Number(id))
+        if (!pasada) return structuredClone(demo)
+        return { jornada: { id: pasada.id, nombre: 'Viernes de juegos', estado: 'finalizada' }, juego: pasada.juego, equipos: await marcadorDe(pasada.id) }
+    }
 
-    const id = parametros.get('jornada')
     const [jornada, equipos] = await Promise.all([
         pedir(`/jornadas/${id}`),
         pedir(`/jornadas/${id}/marcador`),
@@ -190,10 +194,9 @@ const votacionDemo = {
 }
 const alguno = (lista) => lista[Math.floor(Math.random() * lista.length)]
 
-// Usa ?jornada=ID, si no la jornada a la que te uniste, si no la última que no empezó
+// La jornada a la que te uniste y, si no hay, la última que no empezó
 export async function buscarJornada(unida) {
     if (esDemo) return 0
-    if (parametros.get('jornada')) return parametros.get('jornada')
     if (unida) return unida
     const jornadas = await pedir('/jornadas')
     const elegida = jornadas.findLast((j) => j.estado === 'creada') ?? jornadas.at(-1)
@@ -279,7 +282,7 @@ const salaDemo = {
 }
 
 export async function partidasEnCurso() {
-    if (esDemo) return [demo.jornada]
+    if (esDemo) return demo.jornada.estado === 'en_juego' ? [demo.jornada] : []
     const jornadas = await pedir('/jornadas')
     return jornadas.filter((j) => j.estado === 'en_juego').reverse().slice(0, 2)
 }
@@ -291,7 +294,13 @@ export async function jornadasAbiertas() {
 }
 
 export async function crearJornada(nombre) {
-    if (esDemo) return { id: 0 }
+    if (esDemo) {
+        // Como la página ya no se recarga, la demo se limpia al crear otra partida
+        Object.assign(salaDemo, { personas: [], equipos: [] })
+        salaDemo.jornada.estado = 'creada'
+        votacionDemo.jornada.juego_id = null
+        return { id: 0 }
+    }
     return pedir('/jornadas', { method: 'POST', body: JSON.stringify({ nombre }) })
 }
 
@@ -333,6 +342,8 @@ export async function repartirEquipos(id, equipos) {
 export async function iniciarJornada(id) {
     if (esDemo) {
         salaDemo.jornada.estado = 'en_juego'
+        demo.jornada.estado = 'en_juego'
+        demo.equipos.forEach((e) => { e.puntaje.valor = 0 })
         return
     }
     await pedir(`/jornadas/${id}/iniciar`, { method: 'POST' })

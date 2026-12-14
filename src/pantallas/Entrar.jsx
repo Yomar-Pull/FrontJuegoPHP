@@ -1,17 +1,8 @@
 import { useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router'
 import Oficina from '../componentes/Oficina.jsx'
 import { cerrarSesion, iniciarSesion, registrar, usuarioActual } from '../api/api.js'
-import { inicio } from '../rutas/rutas.js'
-
-// Después de entrar vuelve a la pantalla de donde vino. Solo acepta direcciones de esta misma página.
-function destino() {
-    const volver = new URLSearchParams(location.search).get('volver')
-    try {
-        const url = new URL(volver ?? inicio, location.origin)
-        if (url.origin === location.origin) return url.pathname + url.search
-    } catch { /* dirección mal escrita */ }
-    return inicio
-}
+import { inicio } from '../rutas/direcciones.js'
 
 export default function Entrar() {
     const [usuario, setUsuario] = useState(usuarioActual)
@@ -26,7 +17,10 @@ export default function Entrar() {
     )
 }
 
+// Quien manda a esta pantalla dice a dónde volver con state={{ volver }}
 function Formulario() {
+    const navegar = useNavigate()
+    const volver = useLocation().state?.volver ?? inicio
     const [nueva, setNueva] = useState(false)
     const [username, setUsername] = useState('')
     const [password, setPassword] = useState('')
@@ -43,7 +37,7 @@ function Formulario() {
         setError('')
         try {
             await (nueva ? registrar : iniciarSesion)(username.trim(), password)
-            location.replace(destino())
+            navegar(volver, { replace: true })
         } catch (problema) {
             setError(problema.message)
             setEnviando(false)
@@ -64,7 +58,7 @@ function Formulario() {
             <button disabled={enviando}>{enviando ? 'ESPERA...' : nueva ? 'CREAR CUENTA' : 'ENTRAR'}</button>
             <p className="error" role="alert">{error}</p>
             <button type="button" className="enlace" onClick={() => { setNueva(!nueva); setError('') }}>{nueva ? 'Ya tengo cuenta' : 'No tengo cuenta'}</button>
-            <a className="volver" href={inicio}>Volver al inicio</a>
+            <Link className="volver" to={inicio}>Volver al inicio</Link>
         </form>
     )
 }
@@ -83,7 +77,7 @@ function Cuenta({ usuario, alSalir }) {
             <h1>MI CUENTA</h1>
             <p>Entraste como {usuario.username}</p>
             <button onClick={salir} disabled={saliendo}>{saliendo ? 'SALIENDO...' : 'CERRAR SESIÓN'}</button>
-            <a className="volver" href={inicio}>Volver al inicio</a>
+            <Link className="volver" to={inicio}>Volver al inicio</Link>
         </section>
     )
 }

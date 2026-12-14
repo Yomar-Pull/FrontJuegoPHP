@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router'
 import Personaje from '../componentes/Personaje.jsx'
 import { participantesDe, unirse } from '../api/api.js'
 import { osos } from '../juego/dibujos/osos.js'
 import { colores } from '../juego/dibujos/personajes.js'
-import { inicio } from '../rutas/rutas.js'
+import { elegirJuego, inicio, verSala } from '../rutas/direcciones.js'
 import { borrarUnido, guardarUnido, leerUnido } from '../api/sesion.js'
 
 const claves = Object.keys(osos)
 const color = colores.rojo
-const parametros = new URLSearchParams(location.search)
 
 export default function Unirse() {
     const [unido, setUnido] = useState(leerUnido)
@@ -32,7 +32,8 @@ export default function Unirse() {
 }
 
 function Elegir({ entrar }) {
-    const [codigo, setCodigo] = useState((parametros.get('codigo') ?? '').toUpperCase())
+    const { codigo: delEnlace = '' } = useParams()
+    const [codigo, setCodigo] = useState(delEnlace.toUpperCase())
     const [nombre, setNombre] = useState('')
     const [elegido, setElegido] = useState({ clave: 'normal', vez: 0 })
     const [error, setError] = useState('')
@@ -91,7 +92,7 @@ function Elegir({ entrar }) {
                 <button disabled={enviando}>{enviando ? 'UNIENDO...' : '¡UNIRME!'}</button>
             </div>
             <p className="error" role="alert">{error}</p>
-            <a className="volver" href={inicio}>Volver al inicio</a>
+            <Link className="volver" to={inicio}>Volver al inicio</Link>
         </form>
     )
 }
@@ -127,8 +128,8 @@ function Listo({ unido, salir }) {
                 ))}
             </ul>
             <div className="datos">
-                <a className="boton" href={`/?sala&${parametros.has('demo') ? 'demo&' : ''}jornada=${unido.jornada.id}`}>IR A LA SALA</a>
-                <a className="boton suave" href={`/?elegir&${parametros.has('demo') ? 'demo' : `jornada=${unido.jornada.id}`}`}>ELEGIR JUEGO</a>
+                <Link className="boton" to={verSala(unido.jornada.id)}>IR A LA SALA</Link>
+                <Link className="boton suave" to={elegirJuego(unido.jornada.id)}>ELEGIR JUEGO</Link>
                 <button className="suave" onClick={salir}>UNIR A OTRA PERSONA</button>
             </div>
         </div>

@@ -11,15 +11,23 @@ npm run dev
 
 La API debe estar encendida en el puerto 8100. En la carpeta de JuegosPHP: `php artisan serve --port=8100`.
 
-- `http://localhost:5180` abre la pantalla de inicio.
-- `http://localhost:5180/?jornada=2` abre una jornada específica.
-- `http://localhost:5180/?demo` usa datos de mentira, sin API.
-- `http://localhost:5180/?sala` crea una jornada y abre la sala de espera. Con `&jornada=2` abre la sala de esa jornada.
-- `http://localhost:5180/?unirse` abre la pantalla para elegir oso. Con `&codigo=ABC123` el código ya viene escrito.
-- `http://localhost:5180/?historial` muestra las partidas terminadas.
-- `http://localhost:5180/?juegos` muestra el catálogo: crear juegos con su tipo y ocultarlos o mostrarlos.
-- `http://localhost:5180/?entrar` sirve para entrar, crear una cuenta o cerrar sesión.
-- `http://localhost:5180/?elegir` abre la votación y el sorteo del juego. Con `&jornada=2` abre una jornada específica.
+| Dirección | Pantalla |
+|---|---|
+| `/` | Inicio |
+| `/sala` | Crear una jornada |
+| `/sala/2` | Sala de espera de la jornada 2 |
+| `/unirse` y `/unirse/ABC123` | Elegir oso; con el código ya escrito |
+| `/elegir/2` | Votación y sorteo del juego |
+| `/partida/2` | La pelea |
+| `/historial` | Partidas terminadas |
+| `/juegos` | Catálogo: crear juegos, ocultarlos o mostrarlos |
+| `/entrar` | Entrar, crear una cuenta o cerrar sesión |
+
+Los enlaces de antes (`/?unirse&codigo=ABC123`, `/?jornada=2`...) siguen funcionando.
+
+Con `?demo` al final se usan datos de mentira, sin API. Por ejemplo `/?demo` o `/partida/0?demo`.
+
+Las rutas usan [React Router](https://reactrouter.com). Al publicar el front, el servidor tiene que responder `index.html` en todas las direcciones que no sean archivos ni `/api`.
 
 ## Carpetas
 
@@ -34,12 +42,15 @@ src/
     objetos/       Oso.js y Marcador.js
     dibujos/       el pixel art de los osos, el estadio, la ciudad...
   api/           llamadas a Laravel, sesión y tipos de juegos
-  rutas/         las direcciones de cada pantalla
+  rutas/
+    rutas.jsx        qué pantalla abre cada dirección
+    direcciones.js   para armar los enlaces
+    Base.jsx         lo que comparten todas las pantallas
 ```
 
 Los osos se dibujan en `src/juego/dibujos/oso.js`. La letra es Press Start 2P (licencia OFL).
 
-Otras pruebas: `?demo&juego=billar` cambia el fondo y `?demo&final` muestra la celebración.
+Otras pruebas: `/partida/0?demo&juego=billar` cambia el fondo y `/partida/0?demo&final` muestra la celebración.
 
 ## Carteles de los juegos
 

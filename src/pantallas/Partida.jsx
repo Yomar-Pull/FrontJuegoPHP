@@ -1,16 +1,22 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router'
 import Equipo, { puntosDe } from '../componentes/Equipo.jsx'
 import { esDemo, finalizarJornada, guardarPuntos, puedeOrganizar, traerTodo } from '../api/api.js'
 import Terminar from '../componentes/Terminar.jsx'
 import Victoria from '../componentes/Victoria.jsx'
 import { escenaDe } from '../api/juegos.js'
 import { colorDeEquipo } from '../juego/dibujos/personajes.js'
-import { inicio, nuevaPartida } from '../rutas/rutas.js'
+import { inicio, nuevaPartida } from '../rutas/direcciones.js'
 
 // Phaser pesa bastante, por eso solo se descarga al abrir una partida
 const Lienzo = lazy(() => import('../juego/Lienzo.jsx'))
 
 export default function Partida() {
+    const { id } = useParams()
+    return <Pelea key={id} id={id} />
+}
+
+function Pelea({ id }) {
     const [datos, setDatos] = useState(null)
     const [error, setError] = useState('')
     const [ocupado, setOcupado] = useState(false)
@@ -24,7 +30,7 @@ export default function Partida() {
     const cargar = useCallback(async () => {
         const mio = ++turno.current
         try {
-            const nuevos = await traerTodo()
+            const nuevos = await traerTodo(id)
             // Si ya se pidió algo más nuevo, esta respuesta no sirve
             if (mio !== turno.current) return
             // Si alguien termina la partida, se ve el ¡FIN! en todas las pantallas
@@ -35,7 +41,7 @@ export default function Partida() {
         } catch (e) {
             if (mio === turno.current) setError(e.message)
         }
-    }, [])
+    }, [id])
 
     // Consulta la API cada 2 segundos
     useEffect(() => {
@@ -121,8 +127,8 @@ export default function Partida() {
             {jugando && organiza && <button className="acabar" disabled={ocupado || !(maximo > 0)} title={maximo > 0 ? undefined : 'Todavía no hay puntos'} onClick={() => setPreguntando(true)}>TERMINAR</button>}
             {terminada && (
                 <nav className="salidas">
-                    <a className="boton" href={nuevaPartida}>OTRA PARTIDA</a>
-                    <a className="boton" href={inicio}>INICIO</a>
+                    <Link className="boton" to={nuevaPartida}>OTRA PARTIDA</Link>
+                    <Link className="boton" to={inicio}>INICIO</Link>
                 </nav>
             )}
             {jugando && preguntando && <Terminar equipos={equipos} ganador={primero} terminar={terminar} cerrar={() => setPreguntando(false)} />}

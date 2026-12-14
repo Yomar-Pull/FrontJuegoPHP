@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { puntosDe } from './Equipo.jsx'
 import Personaje from './Personaje.jsx'
 import { colorDeEquipo } from '../juego/dibujos/personajes.js'
-import { nuevaPartida } from '../rutas/rutas.js'
+import { nuevaPartida } from '../rutas/direcciones.js'
 
 const papelitos = Array.from({ length: 48 }, (_, n) => ({
     left: `${(n * 37) % 100}%`,
@@ -47,7 +48,7 @@ export default function Victoria({ equipos, ganador }) {
             {papelitos.map((estilo, n) => <i key={n} className="papelito" style={estilo} />)}
             <div className="gana-botones">
                 <button onClick={() => setAbierta(false)}>VER MARCADOR</button>
-                <a className="boton" href={nuevaPartida}>OTRA PARTIDA</a>
+                <Link className="boton" to={nuevaPartida}>OTRA PARTIDA</Link>
             </div>
         </div>
     )

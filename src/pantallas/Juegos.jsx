@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import Cartel from '../componentes/Cartel.jsx'
 import FondoCiudad from '../componentes/FondoCiudad.jsx'
 import { cambiarDisponible, crearJuego, traerJuegos } from '../api/api.js'
 import { esFijo, estiloDe, nombresTipo, ordenar } from '../api/juegos.js'
-import { inicio, nuevaPartida } from '../rutas/rutas.js'
+import { inicio, nuevaPartida } from '../rutas/direcciones.js'
 
 // Catálogo de juegos: crear uno nuevo y ocultar o mostrar los que hay
 export default function Juegos() {
@@ -31,8 +32,8 @@ export default function Juegos() {
                     {juegos?.length > 0 && <p>{visibles} de {juegos.length} disponibles para votar</p>}
                 </div>
                 <nav>
-                    <a className="boton suave" href={inicio}>INICIO</a>
-                    <a className="boton" href={nuevaPartida}>NUEVA PARTIDA</a>
+                    <Link className="boton suave" to={inicio}>INICIO</Link>
+                    <Link className="boton" to={nuevaPartida}>NUEVA PARTIDA</Link>
                 </nav>
             </header>
             <div className="catalogo-cuerpo">
