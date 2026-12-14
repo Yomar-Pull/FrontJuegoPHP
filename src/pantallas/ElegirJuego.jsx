@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import Cartel from './Cartel.jsx'
-import Fondo from './Fondo.jsx'
-import { buscarJornada, cerrarVotacion, esDemo, sortear, traerVotacion, votar } from './api.js'
-import { escenaDe, estiloDe } from './juegos.js'
-import { colores } from './personajes.js'
-import { leerUnido } from './sesion.js'
+import Cartel from '../componentes/Cartel.jsx'
+import Fondo from '../componentes/Fondo.jsx'
+import { buscarJornada, cerrarVotacion, esDemo, sortear, traerVotacion, votar } from '../api/api.js'
+import { escenaDe, estiloDe } from '../api/juegos.js'
+import { colores } from '../juego/dibujos/personajes.js'
+import { leerUnido } from '../api/sesion.js'
 
 const dormir = (ms) => new Promise((listo) => setTimeout(listo, ms))
 

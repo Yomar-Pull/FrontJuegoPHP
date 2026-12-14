@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { crearCiudad } from './ciudad.js'
-import { crearPortada } from './portada.js'
-import { partidasEnCurso } from './api.js'
-import { nuevaPartida, unirme, verHistorial, verJuegos, verPartida } from './rutas.js'
+import { crearCiudad } from '../juego/dibujos/ciudad.js'
+import { crearPortada } from '../juego/dibujos/portada.js'
+import { partidasEnCurso } from '../api/api.js'
+import { nuevaPartida, unirme, verHistorial, verJuegos, verPartida } from '../rutas/rutas.js'
 
 export default function Inicio() {
     const lienzo = useRef(null)

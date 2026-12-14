@@ -2,6 +2,8 @@
 
 Pantalla VS en pixel art, conectada a la API de JuegosPHP.
 
+Usa React con Vite para las pantallas y [Phaser 4](https://phaser.io) para lo que se ve como juego. Por ahora la pelea está en Phaser; las otras pantallas todavía se dibujan con canvas propio.
+
 ```bash
 npm install
 npm run dev
@@ -18,7 +20,23 @@ La API debe estar encendida en el puerto 8100.
 - `http://localhost:5180/?juegos` muestra el catálogo: crear juegos con su tipo y ocultarlos o mostrarlos.
 - `http://localhost:5180/?elegir` abre la votación y el sorteo del juego. Con `&jornada=2` abre una jornada específica.
 
-Los osos se dibujan en `src/oso.js`. La letra es Press Start 2P (licencia OFL).
+## Carpetas
+
+```
+src/
+  pantallas/     una por cada pantalla (React)
+  componentes/   piezas que usan las pantallas (React)
+  juego/         todo lo de Phaser
+    Lienzo.jsx     el puente: pasa los datos de React a Phaser
+    crearJuego.js  la configuración del juego
+    escenas/       Pelea.js es la pantalla VS
+    objetos/       Oso.js y Marcador.js
+    dibujos/       el pixel art de los osos, el estadio, la ciudad...
+  api/           llamadas a Laravel, sesión y tipos de juegos
+  rutas/         las direcciones de cada pantalla
+```
+
+Los osos se dibujan en `src/juego/dibujos/oso.js`. La letra es Press Start 2P (licencia OFL).
 
 Otras pruebas: `?demo&juego=billar` cambia el fondo y `?demo&final` muestra la celebración.
 

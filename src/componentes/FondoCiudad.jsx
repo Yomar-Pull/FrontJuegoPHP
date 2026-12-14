@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { crearCiudad } from './ciudad.js'
+import { crearCiudad } from '../juego/dibujos/ciudad.js'
 
 // La ciudad vista desde arriba, quieta detrás de la pantalla, con los autos andando
 export default function FondoCiudad() {

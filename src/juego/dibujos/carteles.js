@@ -1,5 +1,5 @@
 // Dibuja el cartel de cada juego (96 x 168) con los osos jugando.
-import { bola, caja, dado, maquina, mezclar, torre } from './escenas.js'
+import { bola, caja, dado, maquina, mezclar, torre } from './estadio.js'
 import { animaciones, cuadro } from './oso.js'
 import { osos } from './osos.js'
 import { colores } from './personajes.js'

@@ -1,7 +1,7 @@
 // La portada: la oficina vista desde arriba y un poco inclinada.
 // Los escritorios van contra tres paredes, con las sillas por dentro y los osos mirando hacia afuera.
 // Es angosta y alta. En el centro hay tres mesas redondas vacías, una debajo de otra.
-import { caja, mezclar } from './escenas.js'
+import { caja, mezclar } from './estadio.js'
 import { mini } from './mini.js'
 import { osos } from './osos.js'
 import { colores } from './personajes.js'

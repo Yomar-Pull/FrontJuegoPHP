@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { ALTO, ANCHO, crearCartel } from './carteles.js'
+import { ALTO, ANCHO, crearCartel } from '../juego/dibujos/carteles.js'
 
 export default function Cartel({ estilo, variante, activo }) {
     const lienzo = useRef(null)

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { ALTO, ANCHO, crearOficina } from './oficina.js'
+import { ALTO, ANCHO, crearOficina } from '../juego/dibujos/oficina.js'
 
 // Sin mesa queda el piso libre para más osos
 export default function Oficina({ mesa = true }) {

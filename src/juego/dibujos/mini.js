@@ -1,6 +1,6 @@
 // Osos chiquitos (32 x 34) para ver la oficina desde arriba.
 // mira: 'abajo' (de frente), 'arriba' (de espaldas) o 'lado' (hacia la derecha)
-import { mezclar } from './escenas.js'
+import { mezclar } from './estadio.js'
 
 export const ANCHO = 32
 export const ALTO = 34

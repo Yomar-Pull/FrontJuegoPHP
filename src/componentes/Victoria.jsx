@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { puntosDe } from './Equipo.jsx'
 import Personaje from './Personaje.jsx'
-import { colorDeEquipo } from './personajes.js'
-import { nuevaPartida } from './rutas.js'
+import { colorDeEquipo } from '../juego/dibujos/personajes.js'
+import { nuevaPartida } from '../rutas/rutas.js'
 
 const papelitos = Array.from({ length: 48 }, (_, n) => ({
     left: `${(n * 37) % 100}%`,

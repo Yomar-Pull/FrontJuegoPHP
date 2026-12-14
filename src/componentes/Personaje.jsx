@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { ALTO, ANCHO, animaciones, cuadro, ESCALA } from './oso.js'
-import { osoDe } from './osos.js'
+import { ALTO, ANCHO, animaciones, cuadro, ESCALA } from '../juego/dibujos/oso.js'
+import { osoDe } from '../juego/dibujos/osos.js'
 
 // pasos: animaciones en orden, por ejemplo "golpe salto guardia".
 // Al terminar se queda repitiendo la última, o todas si se pide "repite".

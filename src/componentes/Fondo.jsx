@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { ALTO, ANCHO, crearEscena } from './escenas.js'
+import { ALTO, ANCHO, crearEscena } from '../juego/dibujos/estadio.js'
 
 export default function Fondo({ color, escena, turno }) {
     const lienzo = useRef(null)

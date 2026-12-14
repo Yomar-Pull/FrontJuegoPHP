@@ -1,4 +1,4 @@
-import { esDemo } from './api.js'
+import { esDemo } from '../api/api.js'
 
 const demo = esDemo ? '&demo' : ''
 export const inicio = esDemo ? '/?inicio&demo' : '/'

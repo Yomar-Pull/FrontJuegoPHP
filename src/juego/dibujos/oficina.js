@@ -1,5 +1,5 @@
 // La sala de descanso de la oficina (320 x 180)
-import { bola, caja, maquina } from './escenas.js'
+import { bola, caja, maquina } from './estadio.js'
 
 export const ANCHO = 320
 export const ALTO = 180

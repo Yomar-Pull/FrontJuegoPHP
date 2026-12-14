@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import Oficina from './Oficina.jsx'
-import Personaje from './Personaje.jsx'
-import { crearJornada, esDemo, iniciarJornada, jornadasAbiertas, repartirEquipos, traerSala } from './api.js'
-import { colorDeEquipo, colores } from './personajes.js'
-import { inicio } from './rutas.js'
+import Oficina from '../componentes/Oficina.jsx'
+import Personaje from '../componentes/Personaje.jsx'
+import { crearJornada, esDemo, iniciarJornada, jornadasAbiertas, repartirEquipos, traerSala } from '../api/api.js'
+import { colorDeEquipo, colores } from '../juego/dibujos/personajes.js'
+import { inicio } from '../rutas/rutas.js'
 
 const parametros = new URLSearchParams(location.search)
 const dir = (pantalla, id) => `/?${pantalla}${esDemo ? '&demo' : ''}&jornada=${id}`

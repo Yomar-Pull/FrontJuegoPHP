@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import Personaje from './Personaje.jsx'
-import { participantesDe, unirse } from './api.js'
-import { osos } from './osos.js'
-import { colores } from './personajes.js'
-import { inicio } from './rutas.js'
-import { borrarUnido, guardarUnido, leerUnido } from './sesion.js'
+import Personaje from '../componentes/Personaje.jsx'
+import { participantesDe, unirse } from '../api/api.js'
+import { osos } from '../juego/dibujos/osos.js'
+import { colores } from '../juego/dibujos/personajes.js'
+import { inicio } from '../rutas/rutas.js'
+import { borrarUnido, guardarUnido, leerUnido } from '../api/sesion.js'
 
 const claves = Object.keys(osos)
 const color = colores.rojo

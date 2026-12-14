@@ -1,16 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import Equipo, { puntosDe } from './Equipo.jsx'
-import { esDemo, finalizarJornada, guardarPuntos, traerTodo } from './api.js'
-import Terminar from './Terminar.jsx'
-import Victoria from './Victoria.jsx'
-import Fondo from './Fondo.jsx'
-import { escenaDe } from './juegos.js'
-import { colorDeEquipo } from './personajes.js'
-import { inicio, nuevaPartida } from './rutas.js'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import Equipo, { puntosDe } from '../componentes/Equipo.jsx'
+import { esDemo, finalizarJornada, guardarPuntos, traerTodo } from '../api/api.js'
+import Terminar from '../componentes/Terminar.jsx'
+import Victoria from '../componentes/Victoria.jsx'
+import { escenaDe } from '../api/juegos.js'
+import { colorDeEquipo } from '../juego/dibujos/personajes.js'
+import { inicio, nuevaPartida } from '../rutas/rutas.js'
 
-const chispas = [0, 1, 2, 3, 4, 5, 6, 7]
+// Phaser pesa bastante, por eso solo se descarga al abrir una partida
+const Lienzo = lazy(() => import('../juego/Lienzo.jsx'))
 
-export default function App() {
+export default function Partida() {
     const [datos, setDatos] = useState(null)
     const [error, setError] = useState('')
     const [ocupado, setOcupado] = useState(false)
@@ -88,38 +88,27 @@ export default function App() {
     const primero = equipos.length > 0 && !empate ? equipos.find((e) => puntosDe(e) === maximo) : null
     const ganador = terminada ? primero : null
     const jugando = jornada.estado === 'en_juego'
-    const escena = escenaDe(juego)
-    const dos = equipos.length === 2
+    // Lo que necesita la escena de Phaser. Ella compara y solo anima lo que cambió
+    const partida = {
+        entrada,
+        escena: escenaDe(juego),
+        equipos: equipos.map((equipo, i) => ({
+            id: equipo.id,
+            nombre: equipo.nombre,
+            color: colorDeEquipo(equipo.nombre, i),
+            puntos: puntosDe(equipo),
+            final: !terminada ? null : puntosDe(equipo) === maximo ? 'celebra' : 'mareo',
+            participantes: equipo.participantes,
+        })),
+    }
 
     return (
-        <main key={entrada} className="pantalla">
-            <div className={dos ? 'arena dos' : 'arena'}>
-                {dos && equipos.map((equipo, i) => (
-                    <Fondo key={equipo.id} color={colorDeEquipo(equipo.nombre, i)} escena={escena} turno={i} />
+        <main className="pantalla">
+            <Suspense fallback={null}><Lienzo partida={partida} /></Suspense>
+            <div className={equipos.length === 2 ? 'mandos dos' : 'mandos'}>
+                {equipos.map((equipo) => (
+                    <Equipo key={equipo.id} equipo={equipo} gana={puntosDe(equipo) === maximo && !empate} terminada={terminada} empate={empate} ocupado={ocupado} cambiar={cambiar} />
                 ))}
-                {dos && <div className="rayo" />}
-                {equipos.map((equipo, i) => (
-                    <Equipo
-                        key={equipo.id}
-                        equipo={equipo}
-                        turno={i}
-                        gana={puntosDe(equipo) === maximo && !empate}
-                        terminada={terminada}
-                        empate={empate}
-                        perdio={Boolean(ganador) && ganador !== equipo}
-                        puntosRival={equipos.filter((e) => e !== equipo).reduce((suma, e) => suma + puntosDe(e), 0)}
-                        ocupado={ocupado}
-                        cambiar={cambiar}
-                    />
-                ))}
-                {dos && (
-                    <div className="vs" aria-label="contra">
-                        <span className="onda" />
-                        {chispas.map((n) => <i key={n} style={{ '--giro': `${n * 45 + 20}deg` }} />)}
-                        <span className="v">V</span>
-                        <span className="s">S</span>
-                    </div>
-                )}
                 {equipos.length === 0 && <p className="vacio">Esta jornada no tiene equipos</p>}
             </div>
             <h1>
@@ -128,7 +117,6 @@ export default function App() {
             </h1>
             <p className="aviso" role="status">{error}</p>
             <button className="repetir" onClick={() => { setFin(false); setEntrada(entrada + 1) }} aria-label="Repetir entrada" title="Repetir entrada">↻</button>
-            <div className="destello" />
             {jugando && <button className="acabar" disabled={ocupado || !(maximo > 0)} title={maximo > 0 ? undefined : 'Todavía no hay puntos'} onClick={() => setPreguntando(true)}>TERMINAR</button>}
             {terminada && (
                 <nav className="salidas">

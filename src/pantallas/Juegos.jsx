@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import Cartel from './Cartel.jsx'
-import FondoCiudad from './FondoCiudad.jsx'
-import { cambiarDisponible, crearJuego, traerJuegos } from './api.js'
-import { esFijo, estiloDe, nombresTipo, ordenar } from './juegos.js'
-import { inicio, nuevaPartida } from './rutas.js'
+import Cartel from '../componentes/Cartel.jsx'
+import FondoCiudad from '../componentes/FondoCiudad.jsx'
+import { cambiarDisponible, crearJuego, traerJuegos } from '../api/api.js'
+import { esFijo, estiloDe, nombresTipo, ordenar } from '../api/juegos.js'
+import { inicio, nuevaPartida } from '../rutas/rutas.js'
 
 // Catálogo de juegos: crear uno nuevo y ocultar o mostrar los que hay
 export default function Juegos() {

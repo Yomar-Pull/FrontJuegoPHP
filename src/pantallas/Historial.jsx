@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import FondoCiudad from './FondoCiudad.jsx'
-import Personaje from './Personaje.jsx'
-import Trofeo from './Trofeo.jsx'
-import { puntosDe } from './Equipo.jsx'
-import { esDemo, marcadorDe, traerHistorial } from './api.js'
-import { colorDeEquipo } from './personajes.js'
-import { inicio, nuevaPartida } from './rutas.js'
+import FondoCiudad from '../componentes/FondoCiudad.jsx'
+import Personaje from '../componentes/Personaje.jsx'
+import Trofeo from '../componentes/Trofeo.jsx'
+import { puntosDe } from '../componentes/Equipo.jsx'
+import { esDemo, marcadorDe, traerHistorial } from '../api/api.js'
+import { colorDeEquipo } from '../juego/dibujos/personajes.js'
+import { inicio, nuevaPartida } from '../rutas/rutas.js'
 
 const POR_PAGINA = 12
 const OSOS = 3
