@@ -52,7 +52,13 @@ export default class EscenaViva extends Scene {
     }
 
     redimensionar() {
-        this.scene.restart({ conEntrada: false })
+        this.rearmar(false)
+    }
+
+    // Al estirar la ventana llegan muchos avisos seguidos: espera al último para dibujar todo otra vez
+    rearmar(conEntrada) {
+        this.espera?.remove()
+        this.espera = this.time.delayedCall(80, () => this.scene.restart({ conEntrada }))
     }
 
     // Cuadraditos que saltan

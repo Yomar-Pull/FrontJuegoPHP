@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import Cartel from '../componentes/Cartel.jsx'
-import Fondo from '../componentes/Fondo.jsx'
 import { buscarJornada, cerrarVotacion, miParticipante, puedeOrganizar, sortear, traerVotacion, votar } from '../api/api.js'
 import { escenaDe, estiloDe } from '../api/juegos.js'
-import { colores } from '../juego/dibujos/personajes.js'
 import { leerUnido } from '../api/sesion.js'
 import { unirme, verPartida, verSala } from '../rutas/direcciones.js'
 
-const dormir = (ms) => new Promise((listo) => setTimeout(listo, ms))
+const traerLienzo = () => import('../juego/Lienzo.jsx')
+const Lienzo = lazy(traerLienzo)
+
+// Para que Enter siga de largo cuando aparece el resultado
+const enfocar = (enlace) => enlace?.focus()
 
 export default function ElegirJuego() {
     const { id } = useParams()
@@ -19,8 +21,8 @@ function Votacion({ id }) {
     const [datos, setDatos] = useState(null)
     const [error, setError] = useState('')
     const [marcado, setMarcado] = useState(null)
-    const [luz, setLuz] = useState(null)
-    const [resultado, setResultado] = useState(null)
+    const [sorteo, setSorteo] = useState(null)
+    const [resultado, setResultado] = useState(false)
     const [ocupado, setOcupado] = useState(false)
     const [voto, setVoto] = useState(null)
     const conocido = useRef(undefined)
@@ -29,20 +31,17 @@ function Votacion({ id }) {
     const jornadaId = useRef(null)
     const alTeclear = useRef(null)
 
-    // La luz corre por las casillas, cada vez más lento, y para en el elegido
-    const girar = useCallback(async (ids, elegido) => {
-        if (ids.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            const pasos = Math.ceil(16 / ids.length) * ids.length + ids.indexOf(elegido)
-            for (let i = 0; i <= pasos; i++) {
-                setLuz(ids[i % ids.length])
-                await dormir(60 + 340 * (i / pasos) ** 3)
-            }
-        }
-        setLuz(elegido)
-        await dormir(700)
-        setLuz(null)
-        setResultado(elegido)
-    }, [])
+    // Muestra la ruleta con esos juegos. Termina cuando la ruleta para en el elegido
+    const girar = useCallback((juegos, elegido, personas) => new Promise((listo) => {
+        const juego = juegos.find((j) => j.id === elegido)
+        if (!juego) return listo()
+        setResultado(false)
+        setSorteo({
+            listo,
+            juego,
+            datos: { juegos: juegos.map((j) => ({ id: j.id, nombre: j.nombre, estilo: estiloDe(j) })), elegido, escena: escenaDe(juego), personas },
+        })
+    }), [])
 
     const cargar = useCallback(async () => {
         if (ocupadoRef.current) return
@@ -61,7 +60,7 @@ function Votacion({ id }) {
                 conocido.current = elegido
                 ocupadoRef.current = true
                 setOcupado(true)
-                await girar(nuevos.juegos.map((j) => j.id), elegido)
+                await girar(nuevos.juegos, elegido, nuevos.personas)
                 ocupadoRef.current = false
                 setOcupado(false)
             }
@@ -76,6 +75,11 @@ function Votacion({ id }) {
         const reloj = setInterval(cargar, 2000)
         return () => clearInterval(reloj)
     }, [cargar])
+
+    // La ruleta se descarga antes de que haga falta
+    useEffect(() => {
+        traerLienzo()
+    }, [])
 
     useEffect(() => {
         const escuchar = (e) => alTeclear.current?.(e)
@@ -110,7 +114,6 @@ function Votacion({ id }) {
     const total = juegos.reduce((suma, j) => suma + (votos[j.id] ?? 0), 0)
     const maximo = Math.max(0, ...juegos.map((j) => votos[j.id] ?? 0))
     const juegoDe = (id) => juegos.find((j) => j.id === id)
-    const ganador = juegoDe(resultado)
     const actual = juegoDe(jornada.juego_id)
     const partida = verPartida(jornada.id)
     const sala = verSala(jornada.id)
@@ -124,7 +127,7 @@ function Votacion({ id }) {
     const alAzar = () => hacer(async () => {
         const juego = await sortear(jornada.id)
         conocido.current = juego.id
-        await girar(juegos.map((j) => j.id), juego.id)
+        await girar(juegos, juego.id, personas)
     })
 
     const contar = () => hacer(async () => {
@@ -133,8 +136,8 @@ function Votacion({ id }) {
         // Solo gira entre los empatados
         const { votos: ultimos } = await traerVotacion(jornada.id)
         const mayor = Math.max(...Object.values(ultimos))
-        const ids = juegos.map((j) => j.id).filter((id) => ultimos[id] === mayor)
-        await girar(ids.includes(nueva.juego_id) ? ids : [nueva.juego_id], nueva.juego_id)
+        const empatados = juegos.filter((j) => ultimos[j.id] === mayor)
+        await girar(empatados.some((j) => j.id === nueva.juego_id) ? empatados : juegos.filter((j) => j.id === nueva.juego_id), nueva.juego_id, personas)
     })
 
     const elegido = juegoDe(marcado) ?? juegos[0]
@@ -142,7 +145,7 @@ function Votacion({ id }) {
 
     // Las flechas cambian de cartel y Enter vota
     alTeclear.current = (e) => {
-        if (resultado || ocupado || !juegos.length || e.target.closest('a, button')) return
+        if (sorteo || ocupado || !juegos.length || e.target.closest('a, button')) return
         const paso = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
         if (paso) {
             e.preventDefault()
@@ -169,7 +172,7 @@ function Votacion({ id }) {
                 <legend>Juegos</legend>
                 {juegos.map((juego) => {
                     const cantidad = votos[juego.id] ?? 0
-                    const activo = luz ? luz === juego.id : elegido === juego
+                    const activo = elegido === juego
                     return (
                         <CartelJuego key={juego.id} activo={activo}>
                             <input type="radio" name="juego" checked={elegido === juego} disabled={ocupado} onChange={() => setMarcado(juego.id)} />
@@ -202,15 +205,21 @@ function Votacion({ id }) {
                     )}
                 </div>
             </footer>
-            {ganador && (
-                <div className="resultado" role="dialog" aria-modal="true" aria-label={`Juego elegido: ${ganador.nombre}`}>
-                    <Fondo color={colores.amarillo} escena={escenaDe(ganador)} turno="unico" />
-                    <p>JUEGO ELEGIDO</p>
-                    <h1>{ganador.nombre}</h1>
-                    <div className="datos">
-                        <Link className="boton" to={abierta ? sala : partida} autoFocus>{abierta ? 'IR A LA SALA' : 'VER PARTIDA'}</Link>
-                        {abierta && <button className="suave" onClick={() => setResultado(null)}>{organiza ? 'CAMBIAR JUEGO' : 'VER JUEGOS'}</button>}
-                    </div>
+            {sorteo && (
+                <div className="resultado" role="dialog" aria-modal="true" aria-label={resultado ? `Juego elegido: ${sorteo.juego.nombre}` : 'Sorteando el juego'}>
+                    <Suspense fallback={null}><Lienzo escena="Ruleta" datos={sorteo.datos} alTerminar={() => { sorteo.listo(); setResultado(true) }} /></Suspense>
+                    {resultado && (
+                        <>
+                            <div className={sorteo.juego.nombre.length > 24 ? 'elegido largo' : 'elegido'}>
+                                <p>JUEGO ELEGIDO</p>
+                                <h1>{sorteo.juego.nombre}</h1>
+                            </div>
+                            <div className="datos">
+                                <Link className="boton" to={abierta ? sala : partida} ref={enfocar}>{abierta ? 'IR A LA SALA' : 'VER PARTIDA'}</Link>
+                                {abierta && <button className="suave" onClick={() => setSorteo(null)}>{organiza ? 'CAMBIAR JUEGO' : 'VER JUEGOS'}</button>}
+                            </div>
+                        </>
+                    )}
                 </div>
             )}
         </main>

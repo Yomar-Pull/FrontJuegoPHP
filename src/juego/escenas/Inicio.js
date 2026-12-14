@@ -38,10 +38,8 @@ export default class Inicio extends EscenaViva {
         if (opcion && opcion !== antes.opcion && this.abierta && !this.quieto) this.alegrar()
     }
 
-    // Al estirar la ventana llegan muchos avisos seguidos: espera al último para dibujar todo otra vez
     redimensionar() {
-        this.espera?.remove()
-        this.espera = this.time.delayedCall(80, () => this.scene.restart({ conEntrada: !this.abierta }))
+        this.rearmar(!this.abierta)
     }
 
     // Guarda un dibujo con un nombre, en lugar del que había

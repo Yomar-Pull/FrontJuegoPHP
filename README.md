@@ -2,7 +2,7 @@
 
 Pantalla VS en pixel art, conectada a la API de JuegosPHP.
 
-Usa React con Vite para las pantallas y [Phaser 4](https://phaser.io) para lo que se ve como juego. Por ahora la pelea está en Phaser; las otras pantallas todavía se dibujan con canvas propio.
+Usa React con Vite para las pantallas y [Phaser 4](https://phaser.io) para lo que se ve como juego. Están en Phaser el inicio, la sala de espera, la ruleta y la pelea. Los formularios, los botones y las listas son de React.
 
 ```bash
 npm install
@@ -17,7 +17,7 @@ La API debe estar encendida en el puerto 8100. En la carpeta de JuegosPHP: `php 
 | `/sala` | Crear una jornada |
 | `/sala/2` | Sala de espera de la jornada 2 |
 | `/unirse` y `/unirse/ABC123` | Elegir oso; con el código ya escrito |
-| `/elegir/2` | Votación y sorteo del juego |
+| `/elegir/2` | Votación y ruleta del juego |
 | `/partida/2` | La pelea |
 | `/historial` | Partidas terminadas |
 | `/juegos` | Catálogo: crear juegos, ocultarlos o mostrarlos |
@@ -37,9 +37,10 @@ src/
   componentes/   piezas que usan las pantallas (React)
   juego/         todo lo de Phaser
     Lienzo.jsx     el puente: pasa los datos de React a Phaser
-    crearJuego.js  la configuración del juego
-    escenas/       Pelea.js es la pantalla VS
-    objetos/       Oso.js y Marcador.js
+    crearJuego.js  la configuración del juego y la lista de escenas
+    acomodo.js     calcula las filas y el tamaño de los osos
+    escenas/       Inicio, Sala, Ruleta y Pelea. EscenaViva es la base de todas
+    objetos/       Oso, Osito (visto desde arriba), Marcador y textos
     dibujos/       el pixel art de los osos, el estadio, la ciudad...
   api/           llamadas a Laravel, sesión y tipos de juegos
   rutas/
@@ -47,6 +48,12 @@ src/
     direcciones.js   para armar los enlaces
     Base.jsx         lo que comparten todas las pantallas
 ```
+
+### Cómo se agrega una escena
+
+1. Crear la clase en `escenas/`, a partir de `EscenaViva`. `armar` dibuja todo y `cambiar` anima lo que cambió.
+2. Agregarla a la lista de `crearJuego.js`.
+3. Ponerla en la pantalla con `<Lienzo escena="Nombre" datos={...} />`. Phaser pesa unos 425 KB, así que `Lienzo` se carga con `lazy`.
 
 Los osos se dibujan en `src/juego/dibujos/oso.js`. La letra es Press Start 2P (licencia OFL).
 
