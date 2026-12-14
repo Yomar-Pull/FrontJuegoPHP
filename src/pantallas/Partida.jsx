@@ -111,7 +111,7 @@ function Pelea({ id }) {
 
     return (
         <main className="pantalla">
-            <Suspense fallback={null}><Lienzo partida={partida} /></Suspense>
+            <Suspense fallback={null}><Lienzo escena="Pelea" datos={partida} /></Suspense>
             <div className={equipos.length === 2 ? 'mandos dos' : 'mandos'}>
                 {equipos.map((equipo) => (
                     <Equipo key={equipo.id} equipo={equipo} gana={puntosDe(equipo) === maximo && !empate} terminada={terminada} empate={empate} ocupado={ocupado} cambiar={cambiar} />

@@ -1,23 +1,5 @@
 import { GameObjects, Math as Mates } from 'phaser'
-
-const BORDE = '#1a1026'
-
-// Texto con la letra del juego y borde oscuro
-export function texto(escena, x, y, contenido, tamaño, opciones = {}) {
-    const { color = '#ffffff', ancho, sombra = BORDE, borde = 8, caida = 6 } = opciones
-    const t = escena.add.text(x, y, contenido, {
-        fontFamily: '"Press Start 2P"',
-        fontSize: Math.round(tamaño),
-        color,
-        align: 'center',
-        lineSpacing: 4,
-        resolution: escena.registry.get('nitidez'),
-        padding: { x: borde / 2, y: borde / 2 },
-    })
-    if (borde) t.setStroke(BORDE, borde).setShadow(caida, caida, sombra, 0, true, true)
-    if (ancho) t.setWordWrapWidth(ancho, true)
-    return t
-}
+import { texto } from './textos.js'
 
 // El nombre del equipo y sus puntos
 export default class Marcador extends GameObjects.Container {

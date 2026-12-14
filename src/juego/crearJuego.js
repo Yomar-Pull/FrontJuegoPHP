@@ -1,11 +1,14 @@
 import { AUTO, Game, Scale } from 'phaser'
 import Pelea from './escenas/Pelea.js'
+import Sala from './escenas/Sala.js'
+
+const escenas = { Pelea, Sala }
 
 // Phaser dibuja los textos una sola vez, así que la letra tiene que estar lista antes
 await document.fonts.load('16px "Press Start 2P"').catch(() => {})
 
-// Crea el juego dentro de una caja de la página y lo ajusta al tamaño de esa caja
-export function crearJuego(caja) {
+// Crea el juego con una escena dentro de una caja de la página y lo ajusta al tamaño de esa caja
+export function crearJuego(caja, escena) {
     // En pantallas de alta resolución se usan más pixeles para que se vea nítido
     const nitidez = window.devicePixelRatio || 1
     const medir = () => [Math.round(caja.clientWidth * nitidez), Math.round(caja.clientHeight * nitidez)]
@@ -21,7 +24,7 @@ export function crearJuego(caja) {
         // Los botones son de React y todavía no hay sonidos
         input: { keyboard: false, mouse: false, touch: false, gamepad: false },
         audio: { noAudio: true },
-        scene: [Pelea],
+        scene: [escenas[escena]],
     })
     juego.registry.set('nitidez', nitidez)
     juego.registry.set('quieto', matchMedia('(prefers-reduced-motion: reduce)').matches)

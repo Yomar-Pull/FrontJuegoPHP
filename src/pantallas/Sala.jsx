@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import Oficina from '../componentes/Oficina.jsx'
-import Personaje from '../componentes/Personaje.jsx'
 import { crearJornada, iniciarJornada, jornadasAbiertas, miParticipante, puedeOrganizar, repartirEquipos, traerSala, usuarioActual } from '../api/api.js'
 import { colorDeEquipo, colores } from '../juego/dibujos/personajes.js'
 import { elegirJuego, entrar, inicio, nuevaPartida, unirme, verPartida, verSala } from '../rutas/direcciones.js'
+
+const Lienzo = lazy(() => import('../juego/Lienzo.jsx'))
 
 export default function Sala() {
     const { id } = useParams()
@@ -14,9 +15,6 @@ export default function Sala() {
         </main>
     )
 }
-
-// Cada quien pasa el descanso a su manera. El polar siempre toma café
-const espera = (p) => (p.personaje === 'audifonos' ? 'cafe' : ['cafe', 'celular', 'siesta'][p.id % 3])
 
 // Crear una jornada o volver a una que no empezó
 function Crear() {
@@ -81,6 +79,7 @@ function Espera({ id }) {
     const [aviso, setAviso] = useState('')
     const [ocupado, setOcupado] = useState(false)
     const [cuenta, setCuenta] = useState(null)
+    const [seVe, setSeVe] = useState(false)
     const ocupadoRef = useRef(false)
     const turno = useRef(0)
     const estadoAntes = useRef(null)
@@ -145,24 +144,20 @@ function Espera({ id }) {
     const vacios = equipos.filter((e) => e.participantes.length === 0)
     const listo = abierta && personas.length > 1 && equipos.length > 1 && sinEquipo.length === 0 && vacios.length === 0 && Boolean(juego)
 
-    // Cada lado de la mesa tiene grupos de osos
-    const lados = [[], []]
-    equipos.forEach((equipo, i) => {
-        if (equipo.participantes.length) lados[i % 2].push({ clave: equipo.id, nombre: equipo.nombre, color: colorDeEquipo(equipo.nombre, i), personas: equipo.participantes })
-    })
-    // Antes de repartir se sientan a los dos lados. Después, quien llega tarde va al centro
-    const centro = []
+    // Dónde va cada grupo de osos. Los equipos se sientan a los dos lados de la mesa
+    const grupos = equipos.flatMap((equipo, i) => (equipo.participantes.length
+        ? [{ clave: equipo.id, nombre: equipo.nombre, color: colorDeEquipo(equipo.nombre, i), lado: i % 2 ? 'derecha' : 'izquierda', personas: equipo.participantes }]
+        : []))
+    const sueltos = { clave: 'sueltos', nombre: '', color: colores.amarillo }
     if (repartidos) {
-        if (sinEquipo.length) centro.push({ clave: 'sueltos', nombre: 'Sin equipo', color: colores.amarillo, personas: sinEquipo })
+        // Quien llega tarde espera en el centro
+        if (sinEquipo.length) grupos.push({ ...sueltos, nombre: 'Sin equipo', lado: 'centro', personas: sinEquipo })
     } else {
-        lados.forEach((grupos, lado) => {
-            const gente = sinEquipo.filter((_, i) => i % 2 === lado)
-            if (gente.length) grupos.push({ clave: 'sueltos', nombre: '', color: colores.amarillo, personas: gente })
+        ['izquierda', 'derecha'].forEach((lado, n) => {
+            const gente = sinEquipo.filter((_, i) => i % 2 === n)
+            if (gente.length) grupos.push({ ...sueltos, lado, personas: gente })
         })
     }
-    const mayor = Math.max(...lados.map((grupos) => grupos.reduce((n, g) => n + g.personas.length, 0)))
-    const apretado = mayor > 4 || lados.some((grupos) => grupos.length > 1)
-    const tamaño = apretado ? 'chicos' : mayor > 3 ? 'medianos' : 'grandes'
 
     let paso = '¡Todo listo! Ya pueden iniciar.'
     if (jornada.estado === 'en_juego') paso = 'La partida ya empezó.'
@@ -193,8 +188,9 @@ function Espera({ id }) {
 
     return (
         <>
-            <div className="escena">
-                <Oficina mesa={centro.length === 0} />
+            <div className={personas.length > 8 || grupos.length > 3 ? 'escena viva llena' : 'escena viva'}>
+                {!seVe && <Oficina />}
+                <Suspense fallback={null}><Lienzo escena="Sala" datos={{ cuenta, grupos }} alListo={() => setSeVe(true)} /></Suspense>
                 <header className="pizarra">
                     <p>{jornada.nombre}</p>
                     <small>Código para unirse</small>
@@ -202,25 +198,10 @@ function Espera({ id }) {
                     {abierta && <button type="button" className="copiar" onClick={copiar}>COPIAR ENLACE</button>}
                     <small role="status">{aviso}</small>
                 </header>
-                <div className={`descanso ${tamaño}`}>
-                    {[lados[0], centro, lados[1]].map((grupos, i) => (
-                        <div key={i} className={['lado', 'lado centro', 'lado derecha-sala'][i]}>
-                            {grupos.map((grupo) => (
-                                <section key={grupo.clave} style={{ '--equipo': grupo.color.b }}>
-                                    {grupo.nombre && <h2>{grupo.nombre}</h2>}
-                                    <ul>
-                                        {grupo.personas.map((p) => (
-                                            <li key={p.id}>
-                                                <Personaje personaje={p.personaje} color={grupo.color} pasos={cuenta !== null ? 'golpe guardia' : repartidos && grupo.clave !== 'sueltos' ? `celebra ${espera(p)}` : espera(p)} desfase={(p.id % 5) * 130} />
-                                                <span>{p.nombre}</span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </section>
-                            ))}
-                        </div>
-                    ))}
-                </div>
+                {/* Los osos los dibuja Phaser. Esto es para los lectores de pantalla */}
+                <ul className="solo-lector" aria-label="Personas en la sala">
+                    {grupos.flatMap((g) => g.personas.map((p) => <li key={p.id}>{p.nombre}{g.nombre && `, ${g.nombre}`}</li>))}
+                </ul>
             </div>
             <footer>
                 <p>
@@ -242,7 +223,7 @@ function Espera({ id }) {
                     )}
                 </div>
             </footer>
-            {cuenta !== null && <div className="cuenta" role="alert"><b key={cuenta}>{cuenta || '¡PELEA!'}</b></div>}
+            {cuenta !== null && <div className={cuenta ? 'cuenta' : 'cuenta cierra'} role="alert"><b key={cuenta}>{cuenta || '¡PELEA!'}</b></div>}
         </>
     )
 }

@@ -3,7 +3,7 @@ import { bola, caja, maquina } from './estadio.js'
 
 export const ANCHO = 320
 export const ALTO = 180
-const SUELO = 108
+export const SUELO = 108
 
 const ventanas = [[44, 26], [216, 26]]
 const VIDRIO = 60

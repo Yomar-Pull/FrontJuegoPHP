@@ -197,19 +197,8 @@ kbd { display: inline-block; margin-right: 6px; padding: 6px 8px; font: inherit;
 .pizarra small { font-size: 12px; line-height: 1.5; }
 .pizarra small:empty { display: none; }
 .copiar { min-height: 40px; padding: 10px 14px; font-size: 12px; }
-.descanso { flex: 1; min-height: 300px; display: grid; grid-template-columns: 1fr 14vw 1fr; align-items: end; padding: 24px 2vw 5vh; }
-.lado { display: grid; gap: 18px; min-width: 0; }
-.lado section { text-align: center; }
-.lado h2 { display: inline-block; margin: 0 0 12px; padding: 10px 16px; font-size: clamp(12px, 1.4vw, 18px); color: #fff; background: var(--equipo); border: 4px solid #3d2014; text-shadow: 2px 2px 0 #3d2014; animation: baja-cartel .4s steps(5); }
-.lado ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 14px; }
-.lado li { animation: llega-izq .9s steps(14) backwards; }
-.derecha-sala li { animation-name: llega-der; }
-.lado li span { display: table; margin: 6px auto 0; padding: 6px 8px; font-size: 12px; color: #fff6e0; background: #3d2014; overflow-wrap: anywhere; }
-.derecha-sala { --lado: -1; }
-.descanso .centro .oso { --p: 2px; }
-.grandes .oso { --p: clamp(2px, round(min(.32vw, .55vh), 1px), 6px); }
-.medianos .oso { --p: clamp(2px, round(min(.22vw, .38vh), 1px), 4px); }
-.chicos .oso { --p: clamp(2px, round(min(.16vw, .26vh), 1px), 3px); }
+.escena.viva { min-height: 440px; }
+.escena > .lienzo { position: absolute; }
 .sala > footer { position: sticky; bottom: 0; z-index: 2; }
 .sala footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; padding: 16px 32px 24px; background: #ecd6ab; border-top: 6px solid #3d2014; }
 .sala footer p { display: grid; gap: 8px; font-size: 13px; line-height: 1.5; max-width: 460px; }
@@ -232,6 +221,14 @@ kbd { display: inline-block; margin-right: 6px; padding: 6px 8px; font: inherit;
 .abiertas a:hover { background: #ffd23f; }
 .abiertas a:focus-visible { outline: 4px solid #1f5fb5; }
 .sala > .cuenta { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: rgb(61 32 20 / .6); }
+/* Al empezar, la pantalla se cierra en diagonal con el color de fondo de la pelea */
+.sala > .cierra { background: none; overflow: hidden; }
+.cierra::before, .cierra::after { content: ''; position: absolute; inset: 0; background: #150a24; }
+.cierra::before { clip-path: polygon(0 0, 60.5% 0, 40.5% 100%, 0 100%); animation: cierra-izq .5s steps(10) both .2s; }
+.cierra::after { clip-path: polygon(59.5% 0, 100% 0, 100% 100%, 39.5% 100%); animation: cierra-der .5s steps(10) both .2s; }
+.cuenta.cierra b { position: relative; z-index: 1; font-size: 12vw; }
+@keyframes cierra-izq { from { transform: translateX(-100%); } }
+@keyframes cierra-der { from { transform: translateX(100%); } }
 .cuenta b { font-weight: 400; font-size: clamp(56px, 16vw, 220px); color: #ffd23f; text-shadow: 6px 6px 0 #c2452d, 12px 12px 0 #3d2014; animation: numero .5s steps(6); }
 /* Pantalla de inicio */
 .inicio { position: relative; min-height: 100%; display: flex; align-items: center; justify-content: space-evenly; gap: 24px; padding: 0 clamp(16px, 3vw, 56px); background: #a98b78; }
@@ -334,9 +331,6 @@ kbd { display: inline-block; margin-right: 6px; padding: 6px 8px; font: inherit;
 .ficha.oculta canvas { filter: grayscale(1) brightness(.7); }
 .ficha.oculta b { color: #5c4a38; }
 .ficha em { position: absolute; left: -6px; top: 12px; padding: 6px; font-style: normal; font-size: 10px; color: #fff6e0; background: #3d2014; box-shadow: 3px 3px 0 #1a1026; }
-@keyframes llega-izq { from { transform: translateX(-60vw); } 85% { transform: translateX(10px); } }
-@keyframes llega-der { from { transform: translateX(60vw); } 85% { transform: translateX(-10px); } }
-@keyframes baja-cartel { from { transform: translateY(-40px); opacity: 0; } }
 @keyframes numero { from { transform: scale(2.6); opacity: 0; } }
 @keyframes elegida { 50% { transform: scale(1.06); } }
 @media (max-width: 600px) {
@@ -367,17 +361,12 @@ kbd { display: inline-block; margin-right: 6px; padding: 6px 8px; font: inherit;
     .cartel-juego, .muchos .cartel-juego { width: 58vw; max-width: 250px; }
     .carteles { padding: 26px 21vw; }
     .solo-teclado { display: none; }
-    .descanso { grid-template-columns: 1fr 6vw 1fr; padding: 20px 10px 40px; }
-    .descanso .lado { grid-row: 2; grid-column: 1; }
-    .descanso .derecha-sala { grid-column: 3; }
-    .descanso .centro { grid-row: 1; grid-column: 1 / -1; margin-bottom: 16px; }
     .sala > footer { position: relative; }
-    .sala .descanso .oso { --p: 2px; }
-    .lado ul { gap: 8px 0; }
     .sala footer { padding: 16px 20px 24px; }
     .sala .datos { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 10px; }
     .sala .datos > * { padding: 14px 8px; font-size: 12px; line-height: 1.4; }
-    .escena { min-height: 620px; }
+    .escena, .escena.viva { min-height: 620px; }
+    .escena.llena { min-height: 860px; }
     .modos footer { padding: 0 20px 6px; justify-content: center; text-align: center; }
     .modos .datos { width: 100%; }
     .unirse .casilla .oso, .unirse .listo li .oso { --p: 2px; }

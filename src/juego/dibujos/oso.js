@@ -112,7 +112,7 @@ const normal = {
     codoA: 5, codoB: 6,
     pieA: [13, 0], pieB: [-12, 0],
     ojos: 'punto', boca: 'sonrisa', cinta: 0, estrella: null, gotas: 0, sudor: 0,
-    sentado: false, objeto: '', humo: 0,
+    sentado: false, oficina: false, soloSilla: false, objeto: '', humo: 0,
 }
 
 const dibujoCorona = [
@@ -133,6 +133,8 @@ function dibujarPose(p, color, oso) {
     const PATAS = oso.patas ?? PELO
     const ropa = oso.ropa
     const serio = oso.serio
+    // En la oficina no usa guantes y lleva corbata
+    const oficina = p.sentado || p.oficina
     const f = serio ? 1 : 0
     const EQUIPO = rampa(color.b)
     const GUANTE = rampa(color.guante)
@@ -158,8 +160,7 @@ function dibujarPose(p, color, oso) {
         guante(mano)
     }
     const guante = (mano) => {
-        // En la oficina no usa guantes
-        if (p.sentado) return h.elipse(mano[0], mano[1], 3.4 + f * 0.5, 3.2 + f * 0.5, PATAS)
+        if (oficina) return h.elipse(mano[0], mano[1], 3.4 + f * 0.5, 3.2 + f * 0.5, PATAS)
         h.elipse(mano[0], mano[1], 4.6 + f * 0.8, 4.4 + f * 0.8, GUANTE)
         h.punto(mano[0] - 2, mano[1] - 2, '#ffffff', 2, 1)
     }
@@ -173,6 +174,7 @@ function dibujarPose(p, color, oso) {
         h.tubo([cx - 12, SUELO - 34], [cx - 10, SUELO - 16], 7, 6, 0, EQUIPO)
         h.tubo([cx + 2, SUELO - 34], [cx + 2, SUELO - 16], 7, 6, 0, EQUIPO)
         h.tubo([cx - 13, SUELO - 10], [cx + 11, SUELO - 10], 2.6, 2.6, 0, EQUIPO)
+        if (p.soloSilla) return h.color
     }
     // Capa del rey
     if (ropa === 'corona') {
@@ -225,7 +227,7 @@ function dibujarPose(p, color, oso) {
     if (arriba) brazo(homB, manoB, p.codoB)
 
     // Bufanda o cuello blanco de la capa
-    if (ropa === 'bufanda' && !p.sentado) {
+    if (ropa === 'bufanda' && !oficina) {
         h.tubo([hx - 6, cuerpo.y - 4], [hx - 14, cuerpo.y + 1 + cinta], 2.4, 2.2, 0, EQUIPO)
         h.elipse(hx + 1, cuerpo.y - 5, 9.5, 3.4, EQUIPO)
     }
@@ -235,7 +237,7 @@ function dibujarPose(p, color, oso) {
     }
 
     // Corbata
-    if (p.sentado && ropa !== 'karate') {
+    if (oficina && ropa !== 'karate') {
         h.elipse(hx + 1, cuerpo.y - 5, 7, 2.2, BLANCO)
         h.punto(hx, cuerpo.y - 5, EQUIPO[1], 4, 2)
         h.punto(hx, cuerpo.y - 3, EQUIPO[2], 4, 5)
@@ -404,7 +406,31 @@ const pose = (cambios) => ({ ...normal, ...cambios })
 // Cada animación: sus poses y cuántos milisegundos dura cada una
 const sentado = (cambios) => pose({ sentado: true, y: -20, manoA: [24, -26], manoB: [-14, -24], pieA: [20, 6], pieB: [-2, 6], boca: 'sonrisa', ...cambios })
 
+const caminar = (n) => {
+    const giro = (n / 8) * Math.PI * 2
+    const [va, sube] = [Math.cos(giro), Math.sin(giro)]
+    return pose({
+        oficina: true, alto: Math.abs(sube) * 4, cabeza: [2, 0], panza: va, cinta: 2 + sube * 2,
+        pieA: [4 + va * 15, -Math.max(0, sube) * 9], pieB: [2 - va * 15, -Math.max(0, -sube) * 9],
+        manoA: [16 - va * 12, -24], manoB: [-10 + va * 12, -24], codoA: 4, codoB: 4,
+    })
+}
+
 export const animaciones = {
+    camina: { ms: new Array(8).fill(75), poses: [0, 1, 2, 3, 4, 5, 6, 7].map(caminar) },
+    // De pie junto a la cafetera
+    toma: {
+        ms: [420, 420, 220, 640, 260, 420],
+        poses: [
+            pose({ oficina: true, objeto: 'cafe', humo: 1, manoA: [24, -26], manoB: [-14, -22] }),
+            pose({ oficina: true, objeto: 'cafe', humo: 2, manoA: [24, -26], manoB: [-14, -22], aplasta: 0.06 }),
+            pose({ oficina: true, objeto: 'cafe', manoA: [20, -36], manoB: [-14, -22], cabeza: [1, 0] }),
+            pose({ oficina: true, objeto: 'cafe', manoA: [18, -44], manoB: [-14, -22], cabeza: [-2, -1], ojos: 'cerrados' }),
+            pose({ oficina: true, objeto: 'cafe', manoA: [20, -36], manoB: [-14, -22] }),
+            pose({ oficina: true, objeto: 'cafe', humo: 1, manoA: [24, -26], manoB: [-14, -22], ojos: 'feliz' }),
+        ],
+    },
+    silla: { ms: [1000], poses: [pose({ sentado: true, soloSilla: true })] },
     // En la sala de descanso
     cafe: {
         ms: [420, 420, 420, 220, 620, 260, 420, 180],
