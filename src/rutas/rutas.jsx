@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router'
 import Aviso from '../pantallas/Aviso.jsx'
 import ElegirJuego from '../pantallas/ElegirJuego.jsx'
+import EnCurso from '../pantallas/EnCurso.jsx'
 import Entrar from '../pantallas/Entrar.jsx'
 import Historial from '../pantallas/Historial.jsx'
 import Juegos from '../pantallas/Juegos.jsx'
@@ -20,6 +21,7 @@ export const rutas = createBrowserRouter([
             { path: '/unirse/:codigo?', Component: Unirse },
             { path: '/elegir/:id?', Component: ElegirJuego },
             { path: '/partida/:id', Component: Partida },
+            { path: '/partidas', Component: EnCurso },
             { path: '/historial', Component: Historial },
             { path: '/juegos', Component: Juegos },
             { path: '/entrar', Component: Entrar },

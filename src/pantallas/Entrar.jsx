@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import Oficina from '../componentes/Oficina.jsx'
 import { cerrarSesion, iniciarSesion, registrar, usuarioActual } from '../api/api.js'
-import { inicio } from '../rutas/direcciones.js'
+import { inicio, unirme } from '../rutas/direcciones.js'
 
 export default function Entrar() {
     const [usuario, setUsuario] = useState(usuarioActual)
@@ -58,7 +58,7 @@ function Formulario() {
             <button disabled={enviando}>{enviando ? 'ESPERA...' : nueva ? 'CREAR CUENTA' : 'ENTRAR'}</button>
             <p className="error" role="alert">{error}</p>
             <button type="button" className="enlace" onClick={() => { setNueva(!nueva); setError('') }}>{nueva ? 'Ya tengo cuenta' : 'No tengo cuenta'}</button>
-            <Link className="volver" to={inicio}>Volver al inicio</Link>
+            <Link className="volver" to={unirme()}>Tengo un código para unirme</Link>
         </form>
     )
 }

@@ -13,12 +13,13 @@ La API debe estar encendida en el puerto 8100. En la carpeta de JuegosPHP: `php 
 
 | Dirección | Pantalla |
 |---|---|
-| `/` | Inicio |
+| `/` | Inicio. Sin cuenta, lleva a `/entrar` |
 | `/sala` | Crear una jornada |
 | `/sala/2` | Sala de espera de la jornada 2 |
 | `/unirse` y `/unirse/ABC123` | Elegir oso; con el código ya escrito |
 | `/elegir/2` | Votación y ruleta del juego |
-| `/partida/2` | La pelea |
+| `/partidas` | Todas las partidas en curso |
+| `/partida/2` | La pelea. Quien no juega ahí la ve como espectador, sin los botones de puntos |
 | `/historial` | Partidas terminadas |
 | `/juegos` | Catálogo: crear juegos, ocultarlos o mostrarlos |
 | `/entrar` | Entrar, crear una cuenta o cerrar sesión |

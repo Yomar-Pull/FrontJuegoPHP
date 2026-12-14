@@ -7,6 +7,7 @@ export const nuevaPartida = `/sala${demo}`
 export const verSala = (id) => `/sala/${id}${demo}`
 export const elegirJuego = (id) => `/elegir/${id}${demo}`
 export const verPartida = (id) => `/partida/${id}${demo}`
+export const verPartidas = `/partidas${demo}`
 export const unirme = (codigo) => `/unirse${codigo ? `/${encodeURIComponent(codigo)}` : ''}${demo}`
 export const verHistorial = `/historial${demo}`
 export const verJuegos = `/juegos${demo}`

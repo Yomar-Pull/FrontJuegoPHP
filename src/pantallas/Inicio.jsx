@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import FondoCiudad from '../componentes/FondoCiudad.jsx'
 import { partidasEnCurso, usuarioActual } from '../api/api.js'
-import { entrar, nuevaPartida, unirme, verHistorial, verJuegos, verPartida } from '../rutas/direcciones.js'
+import { entrar, nuevaPartida, unirme, verHistorial, verJuegos, verPartidas } from '../rutas/direcciones.js'
 
 const Lienzo = lazy(() => import('../juego/Lienzo.jsx'))
 
@@ -71,11 +71,7 @@ export default function Inicio() {
                     <small>DE CANCHITAS</small>
                 </h1>
                 <nav ref={menu} className="menu" aria-label="Menú" onPointerOver={señalar} onFocus={señalar} onPointerLeave={() => setOpcion('')}>
-                    {enCurso.map((j) => (
-                        <Link key={j.id} className="en-curso" to={verPartida(j.id)}>
-                            <span>VER PARTIDA <small>{j.nombre}</small></span>
-                        </Link>
-                    ))}
+                    <Link className={enCurso.length ? 'en-curso' : ''} to={verPartidas}><span>VER PARTIDAS {enCurso.length > 0 && <small>{enCurso.length} en curso</small>}</span></Link>
                     <Link to={nuevaPartida}><span>CREAR PARTIDA</span></Link>
                     <Link to={unirme()}><span>UNIRME</span></Link>
                     <Link to={verHistorial}><span>HISTORIAL</span></Link>

@@ -33,7 +33,7 @@ const demo = {
             nombre: 'Equipo Rojo',
             puntaje: { valor: new URLSearchParams(location.search).has('final') ? 5 : 0 },
             participantes: [
-                { id: 1, nombre: 'Ana', personaje: otros ? 'lentes' : 'normal' },
+                { id: 1, user_id: 0, nombre: 'Ana', personaje: otros ? 'lentes' : 'normal' },
                 { id: 2, nombre: 'Luis', personaje: otros ? 'corona' : 'bandana' },
             ],
         },
@@ -49,11 +49,34 @@ const demo = {
     ],
 }
 
+// Otras partidas de la demo, para mirarlas como espectador
+const vivasDemo = [
+    ['Torneo del martes', 'Billar', ['Sofía', 'Diego'], ['Carla', 'Bruno']],
+    ['Revancha de sistemas', 'Arcade', ['Nico'], ['Vale']],
+    ['Clásico de los jueves', 'Jenga gigante', ['Tomás', 'Lucía', 'Iván'], ['Paula', 'Hugo', 'Rita']],
+].map(([nombre, juego, ...lados], i) => ({
+    jornada: { id: 20 + i, nombre, estado: 'en_juego' },
+    juego: { nombre: juego },
+    equipos: lados.map((gente, lado) => ({
+        id: 200 + i * 10 + lado,
+        nombre: lado ? 'Equipo Azul' : 'Equipo Rojo',
+        puntaje: { valor: i + lado },
+        participantes: gente.map((persona, n) => ({ id: 300 + i * 20 + lado * 10 + n, nombre: persona, personaje: ['gorra', 'lentes', 'corona', 'bandana', 'normal', 'audifonos'][(i + lado * 3 + n) % 6] })),
+    })),
+}))
+
+// En la demo alguien anota un punto cada tanto
+function vivaDemo(id) {
+    const viva = vivasDemo.find((p) => p.jornada.id === Number(id))
+    if (viva && Math.random() < 0.25) alguno(viva.equipos).puntaje.valor++
+    return viva && structuredClone(viva)
+}
+
 const parametros = new URLSearchParams(location.search)
 export const esDemo = parametros.has('demo')
 
-// Cuenta: entrar, registrarse y salir. En la demo siempre hay una cuenta que puede organizar.
-export const usuarioActual = () => (esDemo ? { id: 0, username: 'Demo', es_admin: true } : leerCuenta()?.user ?? null)
+// Cuenta: entrar, registrarse y salir. En la demo la cuenta es la de Ana, que organiza la jornada.
+export const usuarioActual = () => (esDemo ? { id: 0, username: 'Ana' } : leerCuenta()?.user ?? null)
 
 const entrarPor = (ruta) => async (username, password) => {
     guardarCuenta(await pedir(ruta, { method: 'POST', body: JSON.stringify({ username, password }) }))
@@ -82,7 +105,9 @@ export function puedeOrganizar(personas) {
 
 export async function traerTodo(id) {
     if (esDemo) {
-        // Las partidas del historial ya terminaron. Cualquier otra es la que se está jugando
+        const viva = vivaDemo(id)
+        if (viva) return viva
+        // Las partidas del historial ya terminaron. Cualquier otra es la de Ana
         const pasada = historialDemo.find((p) => p.id === Number(id))
         if (!pasada) return structuredClone(demo)
         return { jornada: { id: pasada.id, nombre: 'Viernes de juegos', estado: 'finalizada' }, juego: pasada.juego, equipos: await marcadorDe(pasada.id) }
@@ -145,6 +170,9 @@ export async function traerHistorial() {
 
 export async function marcadorDe(jornadaId) {
     if (esDemo) {
+        const viva = vivaDemo(jornadaId)
+        if (viva) return viva.equipos
+        if (jornadaId === demo.jornada.id) return structuredClone(demo.equipos)
         const { rojo, azul } = historialDemo.find((p) => p.id === jornadaId)
         return demo.equipos.map((e, i) => ({ ...e, puntaje: { valor: i ? azul : rojo } }))
     }
@@ -205,7 +233,7 @@ export async function buscarJornada(unida) {
 }
 
 export async function traerVotacion(id) {
-    if (esDemo) return structuredClone({ ...votacionDemo, personas: [] })
+    if (esDemo) return structuredClone({ ...votacionDemo, personas: demo.equipos.flatMap((e) => e.participantes) })
     const [jornada, todos, votos, personas] = await Promise.all([
         pedir(`/jornadas/${id}`),
         pedir('/juegos'),
@@ -281,10 +309,18 @@ const salaDemo = {
     equipos: [],
 }
 
+// Todas las partidas que se están jugando, de la más nueva a la más antigua
 export async function partidasEnCurso() {
-    if (esDemo) return demo.jornada.estado === 'en_juego' ? [demo.jornada] : []
+    if (esDemo) return [demo, ...vivasDemo].map((p) => p.jornada).filter((j) => j.estado === 'en_juego')
     const jornadas = await pedir('/jornadas')
-    return jornadas.filter((j) => j.estado === 'en_juego').reverse().slice(0, 2)
+    return jornadas.filter((j) => j.estado === 'en_juego').reverse()
+}
+
+// Lo mismo, pero con su juego
+export async function traerEnCurso() {
+    if (esDemo) return [demo, ...vivasDemo].filter((p) => p.jornada.estado === 'en_juego').map(({ jornada, juego }) => ({ id: jornada.id, jornada, juego }))
+    const [jornadas, juegos] = await Promise.all([partidasEnCurso(), pedir('/juegos')])
+    return jornadas.map((jornada) => ({ id: jornada.id, jornada, juego: juegos.find((j) => j.id === jornada.juego_id) ?? null }))
 }
 
 export async function jornadasAbiertas() {

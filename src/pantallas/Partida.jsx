@@ -1,12 +1,13 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import Equipo, { puntosDe } from '../componentes/Equipo.jsx'
-import { esDemo, finalizarJornada, guardarPuntos, puedeOrganizar, traerTodo } from '../api/api.js'
+import { esDemo, finalizarJornada, guardarPuntos, traerTodo } from '../api/api.js'
+import { miRol } from '../api/sesion.js'
 import Terminar from '../componentes/Terminar.jsx'
 import Victoria from '../componentes/Victoria.jsx'
 import { escenaDe } from '../api/juegos.js'
 import { colorDeEquipo } from '../juego/dibujos/personajes.js'
-import { inicio, nuevaPartida } from '../rutas/direcciones.js'
+import { inicio, nuevaPartida, verPartidas } from '../rutas/direcciones.js'
 
 // Phaser pesa bastante, por eso solo se descarga al abrir una partida
 const Lienzo = lazy(() => import('../juego/Lienzo.jsx'))
@@ -94,7 +95,11 @@ function Pelea({ id }) {
     const primero = equipos.length > 0 && !empate ? equipos.find((e) => puntosDe(e) === maximo) : null
     const ganador = terminada ? primero : null
     const jugando = jornada.estado === 'en_juego'
-    const organiza = puedeOrganizar(equipos.flatMap((e) => e.participantes))
+    const personas = equipos.flatMap((e) => e.participantes)
+    // Anotan puntos quienes juegan y quien organiza. El resto mira.
+    const rol = miRol(jornada.id, personas)
+    const organiza = rol === 'organiza'
+    const anota = rol !== 'mira'
     // Lo que necesita la escena de Phaser. Ella compara y solo anima lo que cambió
     const partida = {
         entrada,
@@ -114,7 +119,7 @@ function Pelea({ id }) {
             <Suspense fallback={null}><Lienzo escena="Pelea" datos={partida} /></Suspense>
             <div className={equipos.length === 2 ? 'mandos dos' : 'mandos'}>
                 {equipos.map((equipo) => (
-                    <Equipo key={equipo.id} equipo={equipo} gana={puntosDe(equipo) === maximo && !empate} terminada={terminada} empate={empate} ocupado={ocupado} cambiar={cambiar} />
+                    <Equipo key={equipo.id} equipo={equipo} gana={puntosDe(equipo) === maximo && !empate} terminada={terminada} empate={empate} ocupado={ocupado} anota={anota} cambiar={cambiar} />
                 ))}
                 {equipos.length === 0 && <p className="vacio">Esta jornada no tiene equipos</p>}
             </div>
@@ -125,6 +130,18 @@ function Pelea({ id }) {
             <p className="aviso" role="status">{error}</p>
             <button className="repetir" onClick={() => { setFin(false); setEntrada(entrada + 1) }} aria-label="Repetir entrada" title="Repetir entrada">↻</button>
             {jugando && organiza && <button className="acabar" disabled={ocupado || !(maximo > 0)} title={maximo > 0 ? undefined : 'Todavía no hay puntos'} onClick={() => setPreguntando(true)}>TERMINAR</button>}
+            {jugando && !anota && (
+                <nav className="salidas">
+                    <Link className="boton" to={verPartidas}>OTRAS PARTIDAS</Link>
+                    <b className="mirando">ESPECTADOR</b>
+                </nav>
+            )}
+            {jugando && !anota && (
+                <p className="aviso-espectador" role="status">
+                    <b>ENTRASTE COMO ESPECTADOR</b>
+                    No eres parte de esta partida. Ves los puntos en vivo, pero no puedes cambiarlos.
+                </p>
+            )}
             {terminada && (
                 <nav className="salidas">
                     <Link className="boton" to={nuevaPartida}>OTRA PARTIDA</Link>

@@ -1,8 +1,8 @@
 export const puntosDe = (equipo) => Number(equipo.puntaje?.valor ?? 0)
 
-// Los botones de un equipo. Los osos y los números los dibuja Phaser,
+// Los botones de un equipo. Solo los ve quien "anota"; los espectadores no. Los osos y los números los dibuja Phaser,
 // por eso aquí también van escritos para los lectores de pantalla.
-export default function Equipo({ equipo, gana, terminada, empate, ocupado, cambiar }) {
+export default function Equipo({ equipo, gana, terminada, empate, ocupado, anota, cambiar }) {
     const puntos = puntosDe(equipo)
     const nombres = equipo.participantes.map((p) => p.nombre).join(', ')
 
@@ -13,7 +13,7 @@ export default function Equipo({ equipo, gana, terminada, empate, ocupado, cambi
             <div className="botones">
                 {terminada ? (
                     (gana || empate) && <b className="cartel">{gana ? '¡GANADOR!' : '¡EMPATE!'}</b>
-                ) : (
+                ) : anota && (
                     <>
                         <button disabled={ocupado || puntos < 1} onClick={() => cambiar(equipo, -1)} aria-label={`Quitar un punto a ${equipo.nombre}`}>-1</button>
                         <button disabled={ocupado} onClick={() => cambiar(equipo, 1)} aria-label={`Sumar un punto a ${equipo.nombre}`}>+1</button>
