@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-La API debe estar encendida en el puerto 8100.
+La API debe estar encendida en el puerto 8100. En la carpeta de JuegosPHP: `php artisan serve --port=8100`.
 
 - `http://localhost:5180` abre la pantalla de inicio.
 - `http://localhost:5180/?jornada=2` abre una jornada específica.
@@ -18,6 +18,7 @@ La API debe estar encendida en el puerto 8100.
 - `http://localhost:5180/?unirse` abre la pantalla para elegir oso. Con `&codigo=ABC123` el código ya viene escrito.
 - `http://localhost:5180/?historial` muestra las partidas terminadas.
 - `http://localhost:5180/?juegos` muestra el catálogo: crear juegos con su tipo y ocultarlos o mostrarlos.
+- `http://localhost:5180/?entrar` sirve para entrar, crear una cuenta o cerrar sesión.
 - `http://localhost:5180/?elegir` abre la votación y el sorteo del juego. Con `&jornada=2` abre una jornada específica.
 
 ## Carpetas
@@ -47,9 +48,14 @@ Los juegos nuevos usan una escena según su campo `tipo`: `mesa`, `cartas`, `pel
 
 En el catálogo, Billar, Arcade y Futbolín no tienen botón para ocultarse.
 
+## Cuentas
+
+Para crear una jornada hay que entrar con una cuenta. Quien la crea la organiza: reparte equipos, elige el juego, inicia y termina. Para unirse, votar y anotar puntos no hace falta cuenta.
+El token de Sanctum se guarda en el navegador (`src/api/cuenta.js`) y `src/api/api.js` lo manda en cada llamada.
+
 ## Pendiente en el backend (JuegosPHP)
 
 - Crear el juego Arcade.
-- Login con usuarios (Sanctum) y roles: admin para el catálogo, organizador para su partida.
+- Que solo un admin pueda cambiar el catálogo de juegos.
 - Votar, sortear y armar equipos solo antes de empezar; puntos solo mientras se juega.
 - Registro de cambios de puntos.

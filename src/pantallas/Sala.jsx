@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Oficina from '../componentes/Oficina.jsx'
 import Personaje from '../componentes/Personaje.jsx'
-import { crearJornada, esDemo, iniciarJornada, jornadasAbiertas, repartirEquipos, traerSala } from '../api/api.js'
+import { crearJornada, esDemo, iniciarJornada, jornadasAbiertas, miParticipante, puedeOrganizar, repartirEquipos, traerSala, usuarioActual } from '../api/api.js'
 import { colorDeEquipo, colores } from '../juego/dibujos/personajes.js'
-import { inicio } from '../rutas/rutas.js'
+import { entrar, inicio, nuevaPartida } from '../rutas/rutas.js'
 
 const parametros = new URLSearchParams(location.search)
 const dir = (pantalla, id) => `/?${pantalla}${esDemo ? '&demo' : ''}&jornada=${id}`
@@ -49,11 +49,20 @@ function Crear() {
     return (
         <form className="pizarra crear" onSubmit={enviar} noValidate>
             <h1>NUEVA JORNADA</h1>
-            <label>
-                Nombre
-                <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={40} placeholder="Viernes de juegos" autoComplete="off" autoFocus />
-            </label>
-            <button disabled={enviando}>{enviando ? 'CREANDO...' : 'CREAR'}</button>
+            {usuarioActual() ? (
+                <>
+                    <label>
+                        Nombre
+                        <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={40} placeholder="Viernes de juegos" autoComplete="off" autoFocus />
+                    </label>
+                    <button disabled={enviando}>{enviando ? 'CREANDO...' : 'CREAR'}</button>
+                </>
+            ) : (
+                <>
+                    <p>Para organizar una partida necesitas una cuenta.</p>
+                    <a className="boton" href={entrar(nuevaPartida)}>ENTRAR</a>
+                </>
+            )}
             <p className="error" role="alert">{error}</p>
             {abiertas.length > 0 && (
                 <div className="abiertas">
@@ -129,6 +138,7 @@ function Espera({ id }) {
 
     const { jornada, juego, personas, equipos } = datos
     const abierta = jornada.estado === 'creada'
+    const organiza = puedeOrganizar(personas)
     const conEquipo = new Set(equipos.flatMap((e) => e.participantes.map((p) => p.id)))
     const sinEquipo = personas.filter((p) => !conEquipo.has(p.id))
     const repartidos = conEquipo.size > 0
@@ -158,6 +168,7 @@ function Espera({ id }) {
     if (jornada.estado === 'en_juego') paso = 'La partida ya empezó.'
     else if (jornada.estado === 'finalizada') paso = 'Esta jornada ya terminó.'
     else if (personas.length < 2) paso = 'Esperando jugadores. Se necesitan al menos 2.'
+    else if (!organiza) paso = 'Quien organiza reparte los equipos y empieza la partida.'
     else if (!repartidos) paso = 'Cuando lleguen todos, reparte los equipos.'
     else if (sinEquipo.length) paso = `${sinEquipo.map((p) => p.nombre).join(', ')} ${sinEquipo.length > 1 ? 'no tienen' : 'no tiene'} equipo. Reparte otra vez.`
     else if (vacios.length) paso = `${vacios[0].nombre} no tiene jugadores. Reparte otra vez.`
@@ -220,10 +231,11 @@ function Espera({ id }) {
                 <div className="datos">
                     {abierta ? (
                         <>
-                            <a className="boton suave" href={`/?unirse${esDemo ? '&demo' : ''}&codigo=${encodeURIComponent(jornada.codigo_acceso)}`}>UNIRME</a>
-                            <a className="boton suave" href={dir('elegir', jornada.id)}>{juego ? 'CAMBIAR JUEGO' : 'ELEGIR JUEGO'}</a>
-                            <button className={listo ? 'suave' : ''} disabled={ocupado || personas.length < 2} onClick={repartir}>{repartidos ? 'REPARTIR OTRA VEZ' : 'REPARTIR EQUIPOS'}</button>
-                            <button disabled={ocupado || !listo} onClick={iniciar}>INICIAR</button>
+                            {!usuarioActual() && <a className="boton suave" href={entrar(dir('sala', jornada.id))}>ENTRAR</a>}
+                            {!miParticipante(personas) && <a className="boton suave" href={`/?unirse${esDemo ? '&demo' : ''}&codigo=${encodeURIComponent(jornada.codigo_acceso)}`}>UNIRME</a>}
+                            <a className="boton suave" href={dir('elegir', jornada.id)}>{!organiza ? 'VOTAR JUEGO' : juego ? 'CAMBIAR JUEGO' : 'ELEGIR JUEGO'}</a>
+                            {organiza && <button className={listo ? 'suave' : ''} disabled={ocupado || personas.length < 2} onClick={repartir}>{repartidos ? 'REPARTIR OTRA VEZ' : 'REPARTIR EQUIPOS'}</button>}
+                            {organiza && <button disabled={ocupado || !listo} onClick={iniciar}>INICIAR</button>}
                         </>
                     ) : (
                         <a className="boton" href={esDemo ? '/?demo' : `/?jornada=${jornada.id}`}>VER PARTIDA</a>

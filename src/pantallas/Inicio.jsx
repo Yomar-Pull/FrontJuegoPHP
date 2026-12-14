@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { crearCiudad } from '../juego/dibujos/ciudad.js'
 import { crearPortada } from '../juego/dibujos/portada.js'
-import { partidasEnCurso } from '../api/api.js'
-import { nuevaPartida, unirme, verHistorial, verJuegos, verPartida } from '../rutas/rutas.js'
+import { partidasEnCurso, usuarioActual } from '../api/api.js'
+import { entrar, nuevaPartida, unirme, verHistorial, verJuegos, verPartida } from '../rutas/rutas.js'
 
 export default function Inicio() {
     const lienzo = useRef(null)
@@ -10,6 +10,7 @@ export default function Inicio() {
     const menu = useRef(null)
     const [enCurso, setEnCurso] = useState([])
     const [error, setError] = useState('')
+    const usuario = usuarioActual()
 
     useEffect(() => {
         const oficina = lienzo.current
@@ -87,6 +88,7 @@ export default function Inicio() {
                     <a href={unirme}><span>UNIRME</span></a>
                     <a href={verHistorial}><span>HISTORIAL</span></a>
                     <a href={verJuegos}><span>JUEGOS</span></a>
+                    <a href={entrar()}><span>{usuario ? <>MI CUENTA <small>{usuario.username}</small></> : 'ENTRAR'}</span></a>
                 </nav>
                 {error && <p className="aviso-inicio" role="status">{error}</p>}
             </div>

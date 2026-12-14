@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import Equipo, { puntosDe } from '../componentes/Equipo.jsx'
-import { esDemo, finalizarJornada, guardarPuntos, traerTodo } from '../api/api.js'
+import { esDemo, finalizarJornada, guardarPuntos, puedeOrganizar, traerTodo } from '../api/api.js'
 import Terminar from '../componentes/Terminar.jsx'
 import Victoria from '../componentes/Victoria.jsx'
 import { escenaDe } from '../api/juegos.js'
@@ -88,6 +88,7 @@ export default function Partida() {
     const primero = equipos.length > 0 && !empate ? equipos.find((e) => puntosDe(e) === maximo) : null
     const ganador = terminada ? primero : null
     const jugando = jornada.estado === 'en_juego'
+    const organiza = puedeOrganizar(equipos.flatMap((e) => e.participantes))
     // Lo que necesita la escena de Phaser. Ella compara y solo anima lo que cambió
     const partida = {
         entrada,
@@ -117,7 +118,7 @@ export default function Partida() {
             </h1>
             <p className="aviso" role="status">{error}</p>
             <button className="repetir" onClick={() => { setFin(false); setEntrada(entrada + 1) }} aria-label="Repetir entrada" title="Repetir entrada">↻</button>
-            {jugando && <button className="acabar" disabled={ocupado || !(maximo > 0)} title={maximo > 0 ? undefined : 'Todavía no hay puntos'} onClick={() => setPreguntando(true)}>TERMINAR</button>}
+            {jugando && organiza && <button className="acabar" disabled={ocupado || !(maximo > 0)} title={maximo > 0 ? undefined : 'Todavía no hay puntos'} onClick={() => setPreguntando(true)}>TERMINAR</button>}
             {terminada && (
                 <nav className="salidas">
                     <a className="boton" href={nuevaPartida}>OTRA PARTIDA</a>

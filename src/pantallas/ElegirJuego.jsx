@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Cartel from '../componentes/Cartel.jsx'
 import Fondo from '../componentes/Fondo.jsx'
-import { buscarJornada, cerrarVotacion, esDemo, sortear, traerVotacion, votar } from '../api/api.js'
+import { buscarJornada, cerrarVotacion, esDemo, miParticipante, puedeOrganizar, sortear, traerVotacion, votar } from '../api/api.js'
 import { escenaDe, estiloDe } from '../api/juegos.js'
 import { colores } from '../juego/dibujos/personajes.js'
 import { leerUnido } from '../api/sesion.js'
@@ -95,9 +95,10 @@ export default function ElegirJuego() {
 
     if (!datos) return <main className="modos"><p className="error">{error || 'CARGANDO...'}</p></main>
 
-    const { jornada, juegos, votos } = datos
+    const { jornada, juegos, votos, personas } = datos
+    const organiza = puedeOrganizar(personas)
     const guardado = leerUnido()
-    const persona = guardado?.jornada.id === jornada.id ? guardado.participante : null
+    const persona = guardado?.jornada.id === jornada.id ? guardado.participante : miParticipante(personas)
     const abierta = jornada.estado === 'creada'
     const total = juegos.reduce((suma, j) => suma + (votos[j.id] ?? 0), 0)
     const maximo = Math.max(0, ...juegos.map((j) => votos[j.id] ?? 0))
@@ -184,8 +185,8 @@ export default function ElegirJuego() {
                     {abierta ? (
                         <>
                             <a className="boton suave" href={sala}>SALA</a>
-                            <button className="suave" disabled={ocupado || total === 0} onClick={contar}>CONTAR VOTOS</button>
-                            <button className="suave" disabled={ocupado || juegos.length === 0} onClick={alAzar}>SORTEAR</button>
+                            {organiza && <button className="suave" disabled={ocupado || total === 0} onClick={contar}>CONTAR VOTOS</button>}
+                            {organiza && <button className="suave" disabled={ocupado || juegos.length === 0} onClick={alAzar}>SORTEAR</button>}
                             {persona && !voto && <button disabled={!puedeVotar} onClick={enviarVoto}>VOTAR</button>}
                             {!persona && <a className="boton" href={esDemo ? '/?unirse&demo' : `/?unirse&codigo=${encodeURIComponent(jornada.codigo_acceso)}`}>UNIRME</a>}
                         </>
@@ -201,7 +202,7 @@ export default function ElegirJuego() {
                     <h1>{ganador.nombre}</h1>
                     <div className="datos">
                         <a className="boton" href={abierta ? sala : partida} autoFocus>{abierta ? 'IR A LA SALA' : 'VER PARTIDA'}</a>
-                        {abierta && <button className="suave" onClick={() => setResultado(null)}>CAMBIAR JUEGO</button>}
+                        {abierta && <button className="suave" onClick={() => setResultado(null)}>{organiza ? 'CAMBIAR JUEGO' : 'VER JUEGOS'}</button>}
                     </div>
                 </div>
             )}

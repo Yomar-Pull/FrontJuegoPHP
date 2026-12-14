@@ -224,6 +224,8 @@ kbd { display: inline-block; margin-right: 6px; padding: 6px 8px; font: inherit;
 .crear input::placeholder { color: #8d7f6c; }
 .crear input:focus-visible { outline: 4px solid #1f5fb5; }
 .crear .error { color: #a3261a; }
+.crear .boton { text-align: center; }
+.crear .enlace { min-height: 44px; padding: 10px; font-size: 13px; color: #1f5fb5; background: none; box-shadow: none; text-decoration: underline; }
 .crear .error:empty { display: none; }
 .abiertas { display: grid; gap: 12px; }
 .abiertas a { padding: 14px; font-size: 13px; line-height: 1.4; color: #3d2014; background: #ffe9a8; text-decoration: none; }

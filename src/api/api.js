@@ -1,13 +1,25 @@
+import { borrarCuenta, guardarCuenta, leerCuenta } from './cuenta.js'
 import { ordenar } from './juegos.js'
 
 async function pedir(ruta, opciones) {
+    const token = leerCuenta()?.token
     const res = await fetch('/api' + ruta, {
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            ...(token && { Authorization: `Bearer ${token}` }),
+        },
         ...opciones,
     })
     const datos = await res.json().catch(() => ({}))
+    // Sanctum responde "Unauthenticated." si falta el token o ya no sirve
+    if (res.status === 401 && datos.message === 'Unauthenticated.') {
+        if (token) borrarCuenta()
+        throw new Error(token ? 'Tu sesión terminó. Vuelve a entrar.' : 'Para hacer esto tienes que entrar con tu cuenta.')
+    }
     if (!res.ok) throw new Error(datos.message || 'La API no responde. Revisa que Laravel esté encendido.')
-    return datos
+    // Algunas rutas mandan el dato suelto y otras dentro de { success, message, data }
+    return datos.success === true && 'data' in datos ? datos.data : datos
 }
 
 // ?demo&otros cambia los osos de la demo
@@ -39,6 +51,34 @@ const demo = {
 
 const parametros = new URLSearchParams(location.search)
 export const esDemo = parametros.has('demo')
+
+// Cuenta: entrar, registrarse y salir. En la demo siempre hay una cuenta que puede organizar.
+export const usuarioActual = () => (esDemo ? { id: 0, username: 'Demo', es_admin: true } : leerCuenta()?.user ?? null)
+
+const entrarPor = (ruta) => async (username, password) => {
+    guardarCuenta(await pedir(ruta, { method: 'POST', body: JSON.stringify({ username, password }) }))
+}
+export const iniciarSesion = entrarPor('/user/login')
+export const registrar = entrarPor('/user/registrar')
+
+export async function cerrarSesion() {
+    if (esDemo) return
+    // Aunque la API no responda, en este navegador la sesión se cierra
+    await pedir('/user/logout', { method: 'POST' }).catch(() => {})
+    borrarCuenta()
+}
+
+// La persona de la lista que es de esta cuenta. Al crear una jornada, el back anota a quien la crea.
+export const miParticipante = (personas) => {
+    const usuario = usuarioActual()
+    return (usuario && personas.find((p) => p.user_id === usuario.id)) ?? null
+}
+
+// Solo organiza quien creó la jornada, o un admin. El back lo vuelve a revisar siempre.
+export function puedeOrganizar(personas) {
+    const yo = miParticipante(personas)
+    return Boolean(usuarioActual()?.es_admin) || (Boolean(yo) && (yo.pivot?.rol ?? 'organizador') === 'organizador')
+}
 
 export async function traerTodo() {
     if (esDemo) return structuredClone(demo)
@@ -162,14 +202,15 @@ export async function buscarJornada(unida) {
 }
 
 export async function traerVotacion(id) {
-    if (esDemo) return structuredClone(votacionDemo)
-    const [jornada, todos, votos] = await Promise.all([
+    if (esDemo) return structuredClone({ ...votacionDemo, personas: [] })
+    const [jornada, todos, votos, personas] = await Promise.all([
         pedir(`/jornadas/${id}`),
         pedir('/juegos'),
-        pedir(`/jornadas/${id}/votos`),
+        pedir(`/jornadas/${id}/votacion`),
+        pedir(`/jornadas/${id}/participantes`),
     ])
     const juegos = ordenar(todos.filter((j) => Number(j.disponible) || j.id === jornada.juego_id))
-    return { jornada, juegos, votos }
+    return { jornada, juegos, votos, personas }
 }
 
 export async function votar(jornadaId, participanteId, juegoId) {
