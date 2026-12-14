@@ -16,6 +16,7 @@ h2 { font-size: clamp(14px, 2.2vw, 26px); text-align: center; line-height: 1.4; 
    Los espacios de .mando son los mismos que usa zona() en juego/escenas/Pelea.js */
 .lienzo { position: absolute; inset: 0; }
 .lienzo canvas { display: block; }
+.lienzo.cargando { visibility: hidden; }
 .mandos { position: absolute; inset: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); pointer-events: none; }
 .mando { padding: 0 16px 28px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
 .dos .mando:first-child { padding-right: 7vw; }
@@ -232,9 +233,7 @@ kbd { display: inline-block; margin-right: 6px; padding: 6px 8px; font: inherit;
 .cuenta b { font-weight: 400; font-size: clamp(56px, 16vw, 220px); color: #ffd23f; text-shadow: 6px 6px 0 #c2452d, 12px 12px 0 #3d2014; animation: numero .5s steps(6); }
 /* Pantalla de inicio */
 .inicio { position: relative; min-height: 100%; display: flex; align-items: center; justify-content: space-evenly; gap: 24px; padding: 0 clamp(16px, 3vw, 56px); background: #a98b78; }
-.ciudad { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
-.oficina-alta { position: relative; flex: none; height: min(100vh - 48px, 69vw); aspect-ratio: 2 / 3; box-shadow: 18px 18px 0 rgb(43 36 64 / .62); }
-.oficina-alta canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.oficina-alta { position: relative; flex: none; height: min(100vh - 48px, 69vw); aspect-ratio: 2 / 3; }
 .portada { position: relative; display: grid; justify-items: center; gap: clamp(24px, 6vh, 56px); }
 .inicio h1 { position: static; text-align: center; pointer-events: auto; font-weight: 400; line-height: 1; }
 .inicio h1 { display: grid; justify-items: center; gap: clamp(16px, 2vw, 34px); }
@@ -336,8 +335,7 @@ kbd { display: inline-block; margin-right: 6px; padding: 6px 8px; font: inherit;
 @media (max-width: 600px) {
     .unirse .volver { position: static; }
     .inicio { flex-direction: column; justify-content: flex-start; gap: 0; padding: 0; }
-    .ciudad { height: 300px; }
-    .oficina-alta { width: 100%; height: auto; max-width: 420px; box-shadow: none; }
+    .oficina-alta { width: 100%; height: auto; max-width: 420px; }
     .inicio h1 span, .inicio h1 small { text-shadow: 2px 0 0 #3d2014, -2px 0 0 #3d2014, 0 2px 0 #3d2014, 0 -2px 0 #3d2014, 2px 5px 0 #c2222e; }
     .portada { width: 100%; padding: 22px 12px 18px; gap: 18px; }
     .inicio h1 { gap: 12px; }

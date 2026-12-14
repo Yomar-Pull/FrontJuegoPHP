@@ -1,8 +1,8 @@
 // La portada: la oficina vista desde arriba y un poco inclinada.
 // Los escritorios van contra tres paredes, con las sillas por dentro y los osos mirando hacia afuera.
-// Es angosta y alta. En el centro hay tres mesas redondas vacías, una debajo de otra.
+// Es angosta y alta. En el centro hay tres mesas redondas, una debajo de otra.
+// Aquí están los muebles y el techo. Los osos los mueve la escena Inicio.
 import { caja, mezclar } from './estadio.js'
-import { mini } from './mini.js'
 import { osos } from './osos.js'
 import { colores } from './personajes.js'
 
@@ -99,15 +99,66 @@ function pared(c, W, t) {
     }
 }
 
-function silla(c, x, y, color, lado) {
+// Silla vista de atrás o de costado. El punto de apoyo está en (15, 24)
+export function crearSilla(color, lado) {
+    const lienzo = document.createElement('canvas')
+    lienzo.width = 30
+    lienzo.height = 28
+    const c = lienzo.getContext('2d')
+    const [x, y] = [15, 24]
     const oscuro = mezclar(color.b, '#1a1026', 0.35)
     c.fillStyle = 'rgb(0 0 0 / .2)'
     c.fillRect(x - 9, y - 2, 18, 4)
     c.fillStyle = '#3d3847'
     c.fillRect(x - 8, y - 2, 17, 2)
     c.fillRect(x - 1, y - 6, 3, 5)
-    if (lado) caja(c, x - 13, y - 20, 8, 17, oscuro, color.b)
+    if (lado) {
+        caja(c, x - 8, y - 9, 14, 5, oscuro, color.b)
+        caja(c, x - 13, y - 20, 8, 17, oscuro, color.b)
+    }
     else caja(c, x - 10, y - 20, 21, 17, oscuro, color.b)
+    return lienzo
+}
+
+// El techo del edificio, con una canchita pintada
+export function crearTecho(W, H) {
+    const lienzo = document.createElement('canvas')
+    lienzo.width = W
+    lienzo.height = H
+    const c = lienzo.getContext('2d')
+    const p = (x, y, w, h, tono) => {
+        c.fillStyle = tono
+        c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h))
+    }
+    const marco = (x, y, w, h) => {
+        c.strokeStyle = '#f7f4e4'
+        c.strokeRect(Math.round(x) + 0.5, Math.round(y) + 0.5, Math.round(w) - 1, Math.round(h) - 1)
+    }
+    p(0, 0, W, H, '#2f2739')
+    p(1, 1, W - 2, H - 2, '#e6d6ab')
+    p(6, 6, W - 12, H - 12, '#4b3d45')
+    p(9, 9, W - 15, H - 15, '#a5786a')
+    for (let i = 0; i < 90; i++) p(12 + ((i * 73) % (W - 30)), 12 + ((i * 131) % (H - 28)), 3 + (i % 5), 2 + (i % 3), i % 2 ? '#94695d' : '#b08476')
+
+    // La canchita
+    const [x, y, w, h] = [W * 0.2, H * 0.2, W * 0.6, H * 0.6]
+    p(x - 5, y - 5, w + 10, h + 10, '#3f6b3a')
+    for (let i = 0; i < 8; i++) p(x - 4, y - 4 + (i * (h + 8)) / 8, w + 8, (h + 8) / 8 + 1, i % 2 ? '#5d9a4c' : '#69a856')
+    marco(x, y, w, h)
+    p(x, y + h / 2, w, 1, '#f7f4e4')
+    for (let a = 0; a < 80; a++) p(x + w / 2 + Math.cos(a) * 17, y + h / 2 + Math.sin(a) * 17, 1, 1, '#f7f4e4')
+    p(x + w / 2 - 1, y + h / 2 - 1, 3, 3, '#f7f4e4')
+    marco(x + w * 0.25, y, w * 0.5, 22)
+    marco(x + w * 0.25, y + h - 22, w * 0.5, 22)
+
+    // Aire acondicionado
+    for (const [ax, ay] of [[16, 16], [32, 16], [W - 30, 18], [17, H - 32], [W - 46, H - 30], [W - 30, H - 30]]) {
+        p(ax + 3, ay + 3, 12, 10, '#4b3d45')
+        p(ax, ay, 12, 9, '#b9c0c6')
+        p(ax, ay, 12, 1, '#eef1f3')
+        p(ax + 3, ay + 3, 5, 4, '#77808a')
+    }
+    return lienzo
 }
 
 function tabla(c, x, y, w, h) {
@@ -178,7 +229,7 @@ function monitorVertical(c, x, y, largo, derecha, t, n) {
 }
 
 // Todos programan: mueven las manos y a veces parpadean
-function animo(n, t) {
+export function animo(n, t) {
     const reloj = (t + n * 37) % 34
     return { gesto: reloj === 0 ? 'parpadeo' : '', manos: Math.floor(t / 2) + n }
 }
@@ -237,6 +288,10 @@ function planta(c, x, base) {
     caja(c, x - 5, base - 9, 11, 9, '#c2693f', '#e08c5c')
 }
 
+// Los muebles de la oficina. Devuelve:
+//   puestos  dónde se sienta cada oso, hacia dónde mira, quién es y de qué color
+//   mesas    las mesas redondas { x, y, rx }
+//   dibujar  pinta los muebles en el momento t, con las pantallas encendidas
 export function crearPortada(lienzo, W, H) {
     lienzo.width = W
     lienzo.height = H
@@ -254,31 +309,23 @@ export function crearPortada(lienzo, W, H) {
     const tercio = (zona.abajo - zona.arriba) / 3
     const ry = Math.max(8, Math.min(13, Math.floor((tercio - 17) / 2)))
     const rx = Math.min(Math.round(ry * 2.1), Math.floor((W - 130) / 2))
-    const mesas = [0, 1, 2].map((i) => ({ x: Math.round(W / 2), y: Math.round(zona.arriba + tercio * (i + 0.5)) - 2 }))
+    const mesas = [0, 1, 2].map((i) => ({ x: Math.round(W / 2), y: Math.round(zona.arriba + tercio * (i + 0.5)) - 2, rx }))
 
     const color = (n) => tonos[(n * 3 + Math.floor(n / 5)) % tonos.length]
-    function oso(n, x, y, mira, t, espejo = false) {
-        const { gesto, manos } = animo(n, t)
-        c.save()
-        c.translate(x, y)
-        if (espejo) c.scale(-1, 1)
-        c.drawImage(mini(lista[n % lista.length], color(n), mira, gesto, manos % 2), -16, -32)
-        c.restore()
-    }
-    // Para los que miran a la izquierda, se da vuelta todo
-    function alReves(x, pintar) {
-        c.save()
-        c.translate(x * 2, 0)
-        c.scale(-1, 1)
-        pintar()
-        c.restore()
-    }
+    // "espejo" es para los que miran a la izquierda
+    const puesto = (n, x, y, mira, espejo = false) => ({ x, y, mira, espejo, oso: lista[n % lista.length], color: color(n) })
+    const lugares = filas.map(({ centro }, i) => puesto(i, centro, arriba + 49, 'arriba'))
+    columnas.forEach(({ centro }, i) => {
+        const x = lado + MESA + 16
+        lugares.push(puesto(filas.length + i, x, centro + 19, 'lado', true), puesto(total + i, W - x, centro + 19, 'lado'))
+    })
+
     const raya = (x, y, w, h) => {
         c.fillStyle = '#8a5a30'
         c.fillRect(Math.round(x), Math.round(y), w, h)
     }
 
-    return (t) => {
+    const dibujar = (t) => {
         c.drawImage(base, 0, 0)
         pared(c, W, t)
         const ancho = W - lado * 2
@@ -305,24 +352,11 @@ export function crearPortada(lienzo, W, H) {
             caja(c, centro - 8, arriba + 9, 17, 5, '#4a4552', '#7b7585')
             caja(c, centro + 13, arriba + 9, 5, 5, '#ffffff', '#ffffff')
         })
-        filas.forEach(({ centro }, i) => {
-            oso(i, centro, arriba + 49, 'arriba', t)
-            silla(c, centro, arriba + 51, color(i), false)
-        })
 
         // Lados
         columnas.forEach(({ centro, largo }, i) => {
             monitorVertical(c, lado + 6, centro + 6, largo - 2, false, t, i)
             monitorVertical(c, W - lado - 7, centro + 6, largo - 2, true, t, i + 2)
-        })
-        columnas.forEach(({ centro }, i) => {
-            const y = centro + 19
-            const n = filas.length + i
-            const x = lado + MESA + 16
-            alReves(x, () => silla(c, x, y, color(n), true))
-            oso(n, x, y, 'lado', t, true)
-            silla(c, W - x, y, color(total + i), true)
-            oso(total + i, W - x, y, 'lado', t)
         })
 
         mesas.forEach(({ x, y }, i) => {
@@ -330,4 +364,5 @@ export function crearPortada(lienzo, W, H) {
             comida(c, x, y, i, t)
         })
     }
+    return { puestos: lugares, mesas, dibujar }
 }

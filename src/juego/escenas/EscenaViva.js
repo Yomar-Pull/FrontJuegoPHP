@@ -8,7 +8,11 @@ export default class EscenaViva extends Scene {
         this.quieto = this.registry.get('quieto')
         this.datos = this.registry.get('datos')
         this.medir()
-        if (this.datos) this.armar(conEntrada && !this.quieto)
+        if (this.datos) {
+            this.armar(conEntrada && !this.quieto)
+            // Avisa a Lienzo.jsx cuando el primer dibujo ya está en la pantalla
+            this.game.events.once('postrender', () => this.game.events.emit('lista'))
+        }
 
         const { events } = this.registry
         events.on('setdata', this.alPoner, this)
