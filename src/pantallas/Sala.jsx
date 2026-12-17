@@ -182,6 +182,8 @@ function Espera({ id }) {
     const cambiarSobran = () => hacer(() => cambiarSobrantes(jornada.id, sobrantes === 'repartir' ? 'excluir' : 'repartir'))
     const cambiarModo = () => hacer(() => cambiarModoBillar(jornada.id, bola8 ? 'todos' : 'bola8'))
 
+    const puedenVotar = jornada.metodo_seleccion !== 'sorteo' && jornada.votacion_abierta !== false
+
     // Los juegos que no son billar se juegan en torneo: todos contra todos, un partido a la vez.
     // Quien organiza elige a cuántos puntos se gana cada partido; sin número, el partido termina con TERMINAR.
     const torneo = juego && !billar
@@ -252,7 +254,7 @@ function Espera({ id }) {
                         <>
                             {!usuarioActual() && <Link className="boton suave" to={entrar} state={{ volver: verSala(jornada.id) }}>ENTRAR</Link>}
                             {!miParticipante(personas) && <Link className="boton suave" to={unirme(jornada.codigo_acceso)}>UNIRME</Link>}
-                            <Link className="boton suave" to={elegirJuego(jornada.id)}>{!organiza ? 'VOTAR JUEGO' : juego ? 'CAMBIAR JUEGO' : 'ELEGIR JUEGO'}</Link>
+                            <Link className="boton suave" to={elegirJuego(jornada.id)}>{!organiza ? (puedenVotar ? 'VOTAR JUEGO' : 'VER JUEGOS') : juego ? 'CAMBIAR JUEGO' : 'ELEGIR JUEGO'}</Link>
                             {organiza && <button className={listo ? 'suave' : ''} disabled={ocupado || personas.length < 2} onClick={repartir}>{repartidos ? 'REPARTIR OTRA VEZ' : 'REPARTIR AL AZAR'}</button>}
                             {organiza && <button className="suave" disabled={ocupado} onClick={() => setArmando(true)}>ARMAR EQUIPOS</button>}
                             {organiza && billar && (

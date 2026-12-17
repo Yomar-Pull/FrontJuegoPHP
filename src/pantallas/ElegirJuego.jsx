@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import Cartel from '../componentes/Cartel.jsx'
-import { buscarJornada, cerrarVotacion, miParticipante, puedeOrganizar, sortear, traerVotacion, votar } from '../api/api.js'
+import { abrirVotacion, buscarJornada, cambiarMetodo, cerrarVotacion, miParticipante, puedeOrganizar, sortear, traerVotacion, votar } from '../api/api.js'
 import { escenaDe, estiloDe } from '../api/juegos.js'
 import { leerUnido } from '../api/sesion.js'
 import { unirme, verPartida, verSala } from '../rutas/direcciones.js'
@@ -111,6 +111,11 @@ function Votacion({ id }) {
     const guardado = leerUnido()
     const persona = guardado?.jornada.id === jornada.id ? guardado.participante : miParticipante(personas)
     const abierta = jornada.estado === 'creada'
+    // Cómo se elige el juego. Mientras quien organiza no lo diga (null), se puede votar y también sortear.
+    const metodo = jornada.metodo_seleccion ?? null
+    const porVotos = metodo !== 'sorteo'
+    const porSorteo = metodo !== 'votacion'
+    const votando = abierta && porVotos && jornada.votacion_abierta !== false
     const total = juegos.reduce((suma, j) => suma + (votos[j.id] ?? 0), 0)
     const maximo = Math.max(0, ...juegos.map((j) => votos[j.id] ?? 0))
     const juegoDe = (id) => juegos.find((j) => j.id === id)
@@ -140,8 +145,11 @@ function Votacion({ id }) {
         await girar(empatados.some((j) => j.id === nueva.juego_id) ? empatados : juegos.filter((j) => j.id === nueva.juego_id), nueva.juego_id, personas)
     })
 
+    const elegirMetodo = (nuevo) => hacer(() => cambiarMetodo(jornada.id, nuevo))
+    const abrirOCerrar = () => hacer(() => abrirVotacion(jornada.id, !votando))
+
     const elegido = juegoDe(marcado) ?? juegos[0]
-    const puedeVotar = abierta && persona && !voto && !ocupado && Boolean(elegido)
+    const puedeVotar = votando && persona && !voto && !ocupado && Boolean(elegido)
 
     // Las flechas cambian de cartel y Enter vota
     alTeclear.current = (e) => {
@@ -157,6 +165,8 @@ function Votacion({ id }) {
 
     let ayuda = ''
     if (!abierta) ayuda = 'Esta jornada ya empezó o terminó. El juego no se puede cambiar.'
+    else if (!porVotos) ayuda = organiza ? 'Toca SORTEAR y sale un juego al azar.' : 'El juego sale por sorteo. Lo sortea quien organiza.'
+    else if (!votando) ayuda = organiza ? 'La votación está cerrada. Puedes abrirla otra vez.' : 'La votación está cerrada.'
     else if (voto) ayuda = `¡Votaste por ${juegoDe(voto)?.nombre}!`
     else if (!persona) ayuda = 'Para votar, primero únete a la jornada.'
     else ayuda = 'Solo puedes votar una vez.'
@@ -166,7 +176,16 @@ function Votacion({ id }) {
             <header>
                 <h1>ELIGE EL JUEGO</h1>
                 <div className="raya" />
-                <p>{jornada.nombre}{actual && !ocupado && ` · Juego actual: ${actual.nombre}`}</p>
+                {/* Quien organiza elige al lado del nombre cómo sale el juego; así la pantalla no crece */}
+                <div className="jornada-linea">
+                    <p>{jornada.nombre}{actual && !ocupado && ` · Juego actual: ${actual.nombre}`}</p>
+                    {abierta && organiza && (
+                        <div className="metodo" role="group" aria-label="Cómo se elige el juego">
+                            <button aria-pressed={metodo === 'votacion'} disabled={ocupado} onClick={() => elegirMetodo('votacion')}>POR VOTOS</button>
+                            <button aria-pressed={metodo === 'sorteo'} disabled={ocupado} onClick={() => elegirMetodo('sorteo')}>POR SORTEO</button>
+                        </div>
+                    )}
+                </div>
             </header>
             <fieldset className={juegos.length > 6 ? 'carteles muchos' : 'carteles'}>
                 <legend>Juegos</legend>
@@ -177,9 +196,9 @@ function Votacion({ id }) {
                         <CartelJuego key={juego.id} activo={activo}>
                             <input type="radio" name="juego" checked={elegido === juego} disabled={ocupado} onChange={() => setMarcado(juego.id)} />
                             <Cartel estilo={estiloDe(juego)} variante={juego.id} activo={activo} />
-                            {voto === juego.id && <em>TU VOTO</em>}
+                            {porVotos && voto === juego.id && <em>TU VOTO</em>}
                             <b>{juego.nombre}</b>
-                            <span className={cantidad > 0 && cantidad === maximo ? 'lider' : ''}>{cantidad} {cantidad === 1 ? 'voto' : 'votos'}</span>
+                            {porVotos && <span className={cantidad > 0 && cantidad === maximo ? 'lider' : ''}>{cantidad} {cantidad === 1 ? 'voto' : 'votos'}</span>}
                         </CartelJuego>
                     )
                 })}
@@ -195,9 +214,11 @@ function Votacion({ id }) {
                     {abierta ? (
                         <>
                             <Link className="boton suave" to={sala}>SALA</Link>
-                            {organiza && <button className="suave" disabled={ocupado || total === 0} onClick={contar}>CONTAR VOTOS</button>}
-                            {organiza && <button className="suave" disabled={ocupado || juegos.length === 0} onClick={alAzar}>SORTEAR</button>}
-                            {persona && !voto && <button disabled={!puedeVotar} onClick={enviarVoto}>VOTAR</button>}
+                            {/* Sin método elegido solo sale para abrirla otra vez, después de contar */}
+                            {organiza && porVotos && (metodo || !votando) && <button className="suave" disabled={ocupado} onClick={abrirOCerrar}>{votando ? 'CERRAR VOTOS' : 'ABRIR VOTOS'}</button>}
+                            {organiza && porVotos && <button className="suave" disabled={ocupado || total === 0} onClick={contar}>CONTAR VOTOS</button>}
+                            {organiza && porSorteo && <button className={porVotos ? 'suave' : ''} disabled={ocupado || juegos.length === 0} onClick={alAzar}>SORTEAR</button>}
+                            {persona && !voto && votando && <button disabled={!puedeVotar} onClick={enviarVoto}>VOTAR</button>}
                             {!persona && <Link className="boton" to={unirme(jornada.codigo_acceso)}>UNIRME</Link>}
                         </>
                     ) : (

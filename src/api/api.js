@@ -455,7 +455,7 @@ export async function participantesDe(jornadaId) {
 }
 
 const votacionDemo = {
-    jornada: { id: 0, nombre: demo.jornada.nombre, estado: 'creada', juego_id: null, codigo_acceso: 'DEMO' },
+    jornada: { id: 0, nombre: demo.jornada.nombre, estado: 'creada', juego_id: null, codigo_acceso: 'DEMO', metodo_seleccion: null, votacion_abierta: true },
     juegos: [
         ['Billar'], ['Arcade'], ['Futbolín'], ['Jenga gigante'], ['Monopolio'],
         ['UNO', 'cartas'], ['Ping pong', 'pelota'], ['Dardos', 'punteria'], ['FIFA', 'videojuego'],
@@ -507,14 +507,34 @@ export async function sortear(id) {
     return pedir(`/jornadas/${id}/sorteo`, { method: 'POST' })
 }
 
+// Cuenta los votos: elige el juego más votado y cierra la votación
 export async function cerrarVotacion(id) {
     if (esDemo) {
         const { votos, jornada } = votacionDemo
         const mayor = Math.max(...Object.values(votos))
         jornada.juego_id = Number(alguno(Object.keys(votos).filter((k) => votos[k] === mayor)))
+        jornada.votacion_abierta = false
         return structuredClone(jornada)
     }
     return pedir(`/jornadas/${id}/votacion`, { method: 'POST' })
+}
+
+// Cómo se elige el juego: 'votacion' o 'sorteo'. Mientras quien organiza no lo diga (null), sirven las dos.
+export async function cambiarMetodo(id, metodo) {
+    if (esDemo) {
+        votacionDemo.jornada.metodo_seleccion = metodo
+        return
+    }
+    await pedir(`/jornadas/${id}/metodo-seleccion`, { method: 'PATCH', body: JSON.stringify({ metodo_seleccion: metodo }) })
+}
+
+// Abre o cierra la votación. Al abrirla otra vez, los votos que ya había se quedan.
+export async function abrirVotacion(id, abierta) {
+    if (esDemo) {
+        votacionDemo.jornada.votacion_abierta = abierta
+        return
+    }
+    await pedir(`/jornadas/${id}/votacion-abierta`, { method: 'PATCH', body: JSON.stringify({ votacion_abierta: abierta }) })
 }
 
 // Catálogo de juegos

@@ -294,6 +294,13 @@ button.bola:disabled { cursor: wait; }
     background: linear-gradient(115deg, transparent 0 18%, #e2c28c 18% 30%, transparent 30% 62%, #e2c28c 62% 68%, transparent 68% 72%, #e2c28c 72% 90%, transparent 90%), #ecd6ab; }
 .modos header { text-align: center; padding: 0 20px; }
 .modos h1 { position: static; color: #fff6e0; font-size: clamp(20px, 3.2vw, 40px); text-shadow: 2px 2px 0 #3d2014, -2px 2px 0 #3d2014, 2px -2px 0 #3d2014, -2px -2px 0 #3d2014, 0 6px 0 #3d2014; }
+/* Quien organiza elige cómo sale el juego, al lado del nombre: el que está elegido va en amarillo */
+.jornada-linea { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 20px; }
+.jornada-linea p { margin: 0; }
+.metodo { display: flex; gap: 10px; }
+.metodo button { min-height: 34px; padding: 6px 12px; font-size: 11px; box-shadow: 0 4px 0 #a86a08; }
+.modos header:has(.metodo) .raya { margin-bottom: 8px; }
+.metodo button[aria-pressed=false]:not(:disabled) { background: #fff3d6; box-shadow: 0 4px 0 #a8764a; }
 .modos header p { font-size: 13px; line-height: 1.6; }
 .raya { height: 6px; margin: 16px 3vw 14px; background: linear-gradient(90deg, #a8764a 0 1%, transparent 1% 2%, #a8764a 2% 5%, transparent 5% 6%, #a8764a 6% 94%, transparent 94% 95%, #a8764a 95% 98%, transparent 98% 99%, #a8764a 99%); }
 .carteles { border: 0; margin: 0; min-width: 0; padding: 26px 40px; display: flex; justify-content: safe center; gap: clamp(12px, 1.4vw, 24px); overflow-x: auto; scrollbar-width: none; }
