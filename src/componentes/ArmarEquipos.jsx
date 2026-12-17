@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { crearEquipo, ponerEnEquipo } from '../api/api.js'
+import { borrarEquipo, crearEquipo, ponerEnEquipo, quitarDeEquipo } from '../api/api.js'
 import { colorDeEquipo } from '../juego/dibujos/personajes.js'
 
 // Los nombres que se ofrecen para el próximo equipo. Con estos colores, el equipo se pinta de ese color.
 const sugeridos = ['Equipo Rojo', 'Equipo Azul', 'Equipo Verde', 'Equipo Morado', 'Equipo Amarillo', 'Equipo Negro']
 
 // Quien organiza arma los equipos a mano: crea los que quiera y toca el equipo de cada persona que no tiene.
+// Para cambiar a alguien de equipo, primero lo quita (X) y después lo pone en otro. Un equipo vacío se puede borrar.
 // La lista se actualiza sola, porque la sala consulta la API cada 2 segundos.
 export default function ArmarEquipos({ jornadaId, equipos, personas, actualizar, cerrar }) {
     const ventana = useRef(null)
@@ -53,7 +54,7 @@ export default function ArmarEquipos({ jornadaId, equipos, personas, actualizar,
     return (
         <dialog ref={ventana} className="terminar cambios armar" aria-labelledby="armar-titulo" onCancel={(e) => { e.preventDefault(); cerrar() }}>
             <p id="armar-titulo" className="terminar-titulo">Armar equipos</p>
-            <p>Crea los equipos y toca el equipo de cada persona.</p>
+            <p>Crea los equipos y toca el equipo de cada persona. Con la X la sacas de su equipo.</p>
 
             <form className="armar-nuevo" onSubmit={crear} noValidate>
                 <label>
@@ -90,9 +91,20 @@ export default function ArmarEquipos({ jornadaId, equipos, personas, actualizar,
                     <li key={equipo.id} className="armar-equipo" style={{ '--equipo': color(equipo).b }}>
                         <span>
                             {equipo.nombre}
-                            <small>{equipo.participantes.length ? equipo.participantes.map((p) => p.nombre).join(', ') : 'Sin jugadores'}</small>
+                            {equipo.participantes.length === 0 && <small>Sin jugadores</small>}
                         </span>
-                        <b>{equipo.participantes.length}</b>
+                        {equipo.participantes.length ? <b>{equipo.participantes.length}</b> : (
+                            <button type="button" className="armar-borrar" disabled={ocupado} onClick={() => hacer(() => borrarEquipo(equipo.id))} aria-label={`Borrar ${equipo.nombre}`}>BORRAR</button>
+                        )}
+                        {equipo.participantes.length > 0 && (
+                            <div className="armar-jugadores">
+                                {equipo.participantes.map((persona) => (
+                                    <button key={persona.id} type="button" disabled={ocupado} onClick={() => hacer(() => quitarDeEquipo(equipo.id, persona))} aria-label={`Quitar a ${persona.nombre} de ${equipo.nombre}`}>
+                                        {persona.nombre}<span aria-hidden="true">X</span>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
                     </li>
                 ))}
             </ul>

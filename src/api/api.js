@@ -609,6 +609,25 @@ export async function ponerEnEquipo(equipoId, persona) {
     await pedir(`/equipos/${equipoId}/participantes`, { method: 'POST', body: JSON.stringify({ participante_id: persona.id }) })
 }
 
+// Saca a una persona de su equipo: sigue en la jornada, pero sin equipo
+export async function quitarDeEquipo(equipoId, persona) {
+    if (esDemo) {
+        const equipo = salaDemo.equipos.find((e) => e.id === equipoId)
+        equipo.participantes = equipo.participantes.filter((p) => p.id !== persona.id)
+        return
+    }
+    await pedir(`/equipos/${equipoId}/participantes/${persona.id}`, { method: 'DELETE' })
+}
+
+// Borra un equipo. El back solo deja si está vacío.
+export async function borrarEquipo(equipoId) {
+    if (esDemo) {
+        salaDemo.equipos = salaDemo.equipos.filter((e) => e.id !== equipoId)
+        return
+    }
+    await pedir(`/equipos/${equipoId}`, { method: 'DELETE' })
+}
+
 export async function iniciarJornada(id) {
     if (esDemo) {
         salaDemo.jornada.estado = 'en_juego'
