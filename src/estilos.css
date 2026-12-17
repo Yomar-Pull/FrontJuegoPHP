@@ -88,6 +88,11 @@ h2 { text-shadow: 4px 0 0 #1a1026, -4px 0 0 #1a1026, 0 4px 0 #1a1026, 0 -4px 0 #
 .cambios li b.baja { color: #a3261a; }
 .terminar-botones.uno { grid-template-columns: 1fr; }
 .ver-cambios { position: absolute; right: 16px; top: 82px; z-index: 5; padding: 10px 12px; font-size: 11px; }
+.ver-permisos { position: absolute; left: 16px; top: 82px; z-index: 5; padding: 10px 12px; font-size: 11px; }
+.permisos li button { flex: none; min-width: 120px; padding: 10px 12px; font-size: 11px; }
+.permisos li .no-anota { color: #fff6e0; background: #7a6a8c; box-shadow: 0 6px 0 #4a3f57; }
+.permisos li .no-anota:hover { background: #8d7f9c; }
+.permisos li .sin-cuenta { min-width: 120px; font-size: 11px; text-align: center; color: #7a5a3a; }
 .fin { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; pointer-events: none; background: rgb(21 10 36 / .55); font-size: clamp(48px, 16vw, 220px); color: #ffd23f; text-shadow: 6px 6px 0 #c2222e, 12px 12px 0 #1a1026; animation: numero .5s steps(6); }
 @keyframes abre-pregunta { from { transform: scale(.4); } }
 
@@ -116,6 +121,8 @@ h2 { text-shadow: 4px 0 0 #1a1026, -4px 0 0 #1a1026, 0 4px 0 #1a1026, 0 -4px 0 #
     .pantalla > h1 small { overflow: hidden; text-overflow: ellipsis; }
     .acabar { top: 50%; left: 12px; transform: translateY(-50%); }
     .acabar:active { transform: translateY(calc(-50% + 6px)); }
+    .ver-permisos { top: 50%; left: auto; right: 12px; transform: translateY(-50%); }
+    .ver-permisos:active { transform: translateY(calc(-50% + 6px)); }
     .salidas { top: 50%; left: 12px; right: 12px; justify-content: space-between; transform: translateY(-50%); pointer-events: none; }
     .salidas .boton { width: 118px; padding: 10px 4px; pointer-events: auto; }
     .gana-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

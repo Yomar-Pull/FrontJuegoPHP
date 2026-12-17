@@ -35,7 +35,7 @@ const demo = {
             puntaje: { valor: new URLSearchParams(location.search).has('final') ? 5 : 0 },
             participantes: [
                 { id: 1, user_id: 0, nombre: 'Ana', personaje: otros ? 'lentes' : 'normal', pivot: { rol: 'organizador', puede_puntuar: 1 } },
-                { id: 2, nombre: 'Luis', personaje: otros ? 'corona' : 'bandana' },
+                { id: 2, user_id: 1, nombre: 'Luis', personaje: otros ? 'corona' : 'bandana', pivot: { rol: 'participante', puede_puntuar: 1 } },
             ],
         },
         {
@@ -43,7 +43,7 @@ const demo = {
             nombre: 'Equipo Azul',
             puntaje: { valor: 0 },
             participantes: [
-                { id: 3, nombre: 'Marta', personaje: otros ? 'gorra' : 'audifonos' },
+                { id: 3, user_id: 2, nombre: 'Marta', personaje: otros ? 'gorra' : 'audifonos', pivot: { rol: 'participante', puede_puntuar: 1 } },
                 { id: 4, nombre: 'Pedro', personaje: otros ? 'normal' : 'corona' },
             ],
         },
@@ -143,6 +143,19 @@ export async function guardarPuntos(equipoId, valor) {
     await pedir(`/equipos/${equipoId}/puntaje`, {
         method: 'PUT',
         body: JSON.stringify({ valor }),
+    })
+}
+
+// Quien organiza da o quita el permiso para anotar puntos
+export async function cambiarPermiso(jornadaId, participanteId, puede) {
+    if (esDemo) {
+        const persona = demo.equipos.flatMap((e) => e.participantes).find((p) => p.id === participanteId)
+        persona.pivot = { ...persona.pivot, puede_puntuar: puede ? 1 : 0 }
+        return
+    }
+    await pedir(`/jornadas/${jornadaId}/participantes/${participanteId}/permiso`, {
+        method: 'PATCH',
+        body: JSON.stringify({ puede_puntuar: puede }),
     })
 }
 
