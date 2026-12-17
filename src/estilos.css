@@ -80,6 +80,14 @@ h2 { text-shadow: 4px 0 0 #1a1026, -4px 0 0 #1a1026, 0 4px 0 #1a1026, 0 -4px 0 #
 .terminar-botones .si:hover { background: #d93440; }
 .terminar-botones button:disabled { color: #3d2014; background: #cdbb9b; box-shadow: 0 6px 0 #a08c6c; }
 .terminar-botones button:focus-visible { outline-color: #1f5fb5; }
+/* Cambios de puntos: usa la misma ventana que TERMINAR, con la lista más larga */
+.cambios ul { max-height: min(52vh, 420px); overflow-y: auto; }
+.cambios li { font-size: 12px; line-height: 1.6; }
+.cambios li small { display: block; margin-top: 4px; font-size: 10px; color: #7a5a3a; }
+.cambios li b { flex: none; font-size: 16px; color: #1d7a3a; }
+.cambios li b.baja { color: #a3261a; }
+.terminar-botones.uno { grid-template-columns: 1fr; }
+.ver-cambios { position: absolute; right: 16px; top: 82px; z-index: 5; padding: 10px 12px; font-size: 11px; }
 .fin { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; pointer-events: none; background: rgb(21 10 36 / .55); font-size: clamp(48px, 16vw, 220px); color: #ffd23f; text-shadow: 6px 6px 0 #c2222e, 12px 12px 0 #1a1026; animation: numero .5s steps(6); }
 @keyframes abre-pregunta { from { transform: scale(.4); } }
 

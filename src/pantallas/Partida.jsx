@@ -4,6 +4,7 @@ import Equipo, { puntosDe } from '../componentes/Equipo.jsx'
 import { esDemo, finalizarJornada, guardarPuntos, puedeAnotar, traerTodo, usuarioActual } from '../api/api.js'
 import { miRol } from '../api/sesion.js'
 import Terminar from '../componentes/Terminar.jsx'
+import Cambios from '../componentes/Cambios.jsx'
 import Victoria from '../componentes/Victoria.jsx'
 import { escenaDe } from '../api/juegos.js'
 import { colorDeEquipo } from '../juego/dibujos/personajes.js'
@@ -23,6 +24,7 @@ function Pelea({ id }) {
     const [ocupado, setOcupado] = useState(false)
     const [entrada, setEntrada] = useState(0)
     const [preguntando, setPreguntando] = useState(false)
+    const [viendoCambios, setViendoCambios] = useState(false)
     const [fin, setFin] = useState(false)
     // Si el back dice que no puedes anotar (403), se quitan los botones
     const [sinPermiso, setSinPermiso] = useState(false)
@@ -139,6 +141,7 @@ function Pelea({ id }) {
             </h1>
             <p className="aviso" role="status">{error}</p>
             <button className="repetir" onClick={() => { setFin(false); setEntrada(entrada + 1) }} aria-label="Repetir entrada" title="Repetir entrada">↻</button>
+            {jugando && <button className="ver-cambios" onClick={() => setViendoCambios(true)}>CAMBIOS</button>}
             {jugando && organiza && <button className="acabar" disabled={ocupado || !(maximo > 0)} title={maximo > 0 ? undefined : 'Todavía no hay puntos'} onClick={() => setPreguntando(true)}>TERMINAR</button>}
             {jugando && !anota && (
                 <nav className="salidas">
@@ -159,6 +162,7 @@ function Pelea({ id }) {
                 </nav>
             )}
             {jugando && preguntando && <Terminar equipos={equipos} ganador={primero} terminar={terminar} cerrar={() => setPreguntando(false)} />}
+            {jugando && viendoCambios && <Cambios jornadaId={jornada.id} cerrar={() => setViendoCambios(false)} />}
             {fin && <p className="fin" role="status">¡FIN!</p>}
             {terminada && equipos.length > 0 && <Victoria equipos={equipos} ganador={ganador} juego={juego} numero={jornada.id} />}
         </main>

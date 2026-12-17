@@ -130,15 +130,34 @@ export async function traerTodo(id) {
     return { jornada, juego, equipos, inscritos }
 }
 
+// En la demo, cada cambio de Ana queda anotado aquí
+const cambiosDemo = []
+
 export async function guardarPuntos(equipoId, valor) {
     if (esDemo) {
-        demo.equipos.find((e) => e.id === equipoId).puntaje.valor = valor
+        const equipo = demo.equipos.find((e) => e.id === equipoId)
+        cambiosDemo.unshift({ id: cambiosDemo.length + 1, quien: 'Ana', equipo: equipo.nombre, antes: equipo.puntaje.valor, despues: valor, fecha: new Date().toISOString() })
+        equipo.puntaje.valor = valor
         return
     }
     await pedir(`/equipos/${equipoId}/puntaje`, {
         method: 'PUT',
         body: JSON.stringify({ valor }),
     })
+}
+
+// Quién cambió cada punto y de cuánto a cuánto, del más nuevo al más antiguo
+export async function cambiosDePuntos(jornadaId) {
+    if (esDemo) return Number(jornadaId) === demo.jornada.id ? structuredClone(cambiosDemo) : []
+    const cambios = await pedir(`/jornadas/${jornadaId}/historial-puntajes`)
+    return cambios.map((c) => ({
+        id: c.id,
+        quien: c.user?.username ?? 'Alguien',
+        equipo: c.puntaje?.equipo?.nombre ?? 'Un equipo',
+        antes: Number(c.valor_anterior),
+        despues: Number(c.valor_nuevo),
+        fecha: c.created_at,
+    }))
 }
 
 export async function finalizarJornada(id) {
