@@ -112,16 +112,23 @@ const primerosDemo = () => {
     return demo.equipos.filter((e) => e.puntaje.valor === maximo)
 }
 
-function cerrarDemo(partido) {
+// Pone el ganador del partido y vuelve a contar los partidos ganados.
+// Al mejor de 3: si alguien ya ganó 2, el que falta no se juega; si al corregir vuelve a hacer falta, se agrega.
+function contarDemo(partido) {
     const { puntos_a: a, puntos_b: b } = partido
     Object.assign(partido, { estado: 'finalizado', ganador_id: a > b ? partido.equipo_a_id : b > a ? partido.equipo_b_id : null })
-    // Al mejor de 3: si alguien ya ganó 2, el que falta no se juega
     const serie = partidosDemo.filter((p) => p.serie === partido.serie)
     const ganados = (id) => serie.filter((p) => p.ganador_id === id).length
-    if (partido.desempate && new Set(serie.flatMap((p) => [p.equipo_a_id, p.equipo_b_id])).size === 2 && Math.max(ganados(partido.equipo_a_id), ganados(partido.equipo_b_id)) >= 2) {
-        partidosDemo = partidosDemo.filter((p) => p.serie !== partido.serie || p.estado !== 'pendiente')
+    if (partido.desempate && new Set(serie.flatMap((p) => [p.equipo_a_id, p.equipo_b_id])).size === 2) {
+        const yaGano = Math.max(ganados(partido.equipo_a_id), ganados(partido.equipo_b_id)) >= 2
+        if (yaGano) partidosDemo = partidosDemo.filter((p) => p.serie !== partido.serie || p.estado === 'finalizado' || p.puntos_a + p.puntos_b > 0)
+        else if (serie.length < 3) agregarDemo([[serie[0].equipo_a_id, serie[0].equipo_b_id]], partido.serie)
     }
     demo.equipos.forEach((e) => { e.puntaje.valor = partidosDemo.filter((p) => p.ganador_id === e.id).length })
+}
+
+function cerrarDemo(partido) {
+    contarDemo(partido)
     const siguiente = partidosDemo.find((p) => p.estado === 'pendiente')
     if (siguiente) siguiente.estado = 'en_juego'
     else if (primerosDemo().length === 1) demo.jornada.estado = 'finalizada'
@@ -247,6 +254,25 @@ export async function guardarPuntosPartido(partido, equipoId, valor) {
 export async function terminarPartido(partido) {
     if (esDemo) return cerrarDemo(partidosDemo.find((p) => p.id === partido.id))
     await pedir(`/partidos/${partido.id}/terminar`, { method: 'POST' })
+}
+
+// Torneo: quien organiza corrige los puntos de un partido que ya terminó. El back vuelve a sacar las cuentas:
+// puede cambiar el ganador de la jornada, o abrirla otra vez si ahora falta un desempate.
+export async function corregirPartido(partido, puntosA, puntosB) {
+    if (esDemo) {
+        const jugado = partidosDemo.find((p) => p.id === partido.id)
+        for (const [lado, equipoId, valor] of [['puntos_a', jugado.equipo_a_id, puntosA], ['puntos_b', jugado.equipo_b_id, puntosB]]) {
+            if (jugado[lado] === valor) continue
+            const { nombre } = demo.equipos.find((e) => e.id === equipoId)
+            cambiosDemo.unshift({ id: cambiosDemo.length + 1, quien: 'Ana', equipo: nombre, antes: jugado[lado], despues: valor, fecha: new Date().toISOString() })
+            jugado[lado] = valor
+        }
+        contarDemo(jugado)
+        const quedan = partidosDemo.some((p) => p.estado !== 'finalizado')
+        demo.jornada.estado = quedan || primerosDemo().length > 1 ? 'en_juego' : 'finalizada'
+        return
+    }
+    await pedir(`/partidos/${partido.id}/corregir`, { method: 'PUT', body: JSON.stringify({ puntos_a: puntosA, puntos_b: puntosB }) })
 }
 
 // Torneo: si al final hay empate arriba, quien organiza pide el desempate.

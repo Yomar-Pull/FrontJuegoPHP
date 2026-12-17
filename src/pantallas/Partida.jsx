@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import Equipo, { puntosDe } from '../componentes/Equipo.jsx'
-import { esDemo, finalizarJornada, guardarPuntos, guardarPuntosPartido, marcarBola, pedirDesempate, puedeAnotar, terminarPartido, traerTodo, usuarioActual } from '../api/api.js'
+import { corregirPartido, esDemo, finalizarJornada, guardarPuntos, guardarPuntosPartido, marcarBola, pedirDesempate, puedeAnotar, terminarPartido, traerTodo, usuarioActual } from '../api/api.js'
 import { miRol } from '../api/sesion.js'
 import Terminar from '../componentes/Terminar.jsx'
 import Cambios from '../componentes/Cambios.jsx'
@@ -67,7 +67,8 @@ function Pelea({ id }) {
     const [preguntando, setPreguntando] = useState(false)
     const [viendoCambios, setViendoCambios] = useState(false)
     const [viendoPermisos, setViendoPermisos] = useState(false)
-    const [viendoTorneo, setViendoTorneo] = useState(false)
+    // Guarda cómo iba la jornada al abrir TORNEO: si termina, cambia de ganador o se abre otra vez, la ventana se cierra sola
+    const [viendoTorneo, setViendoTorneo] = useState(null)
     // Torneo: el resultado del partido que acaba de terminar, mientras se anuncia
     const [resultado, setResultado] = useState(null)
     // En el celular, los botones van juntos en un menú (☰)
@@ -164,20 +165,24 @@ function Pelea({ id }) {
     const desempatar = (jornadaId) => guardar(() => pedirDesempate(jornadaId))
     const marcar = (bola, perdida, equipoId) => guardar(() => marcarBola(bola, perdida, equipoId))
 
-    // Termina el partido en juego del torneo o, si no hay, la jornada
-    async function terminar(partido) {
+    // Para las ventanas que muestran su propio error: hace la acción y vuelve a cargar.
+    // Aunque falle, mira cómo quedó: quizás otra persona ya lo cambió.
+    async function hacerYCargar(accion) {
         guardando.current = true
         turno.current++
         try {
-            if (partido) await terminarPartido(partido)
-            else await finalizarJornada(datos.jornada.id)
-            setPreguntando(false)
+            await accion()
         } finally {
-            // Aunque falle, mira cómo quedó: quizás otra persona ya la terminó
             await cargar()
             guardando.current = false
         }
     }
+    // Termina el partido en juego del torneo o, si no hay, la jornada
+    const terminar = (partido) => hacerYCargar(async () => {
+        await (partido ? terminarPartido(partido) : finalizarJornada(datos.jornada.id))
+        setPreguntando(false)
+    })
+    const corregir = (partido, a, b) => hacerYCargar(() => corregirPartido(partido, a, b))
 
     if (!datos) return <main className="espera">{error || 'CARGANDO...'}</main>
 
@@ -188,6 +193,7 @@ function Pelea({ id }) {
     const primero = equipos.length > 0 && !empate ? equipos.find((e) => puntosDe(e) === maximo) : null
     const ganador = terminada ? primero : null
     const jugando = jornada.estado === 'en_juego'
+    const desenlace = `${jornada.estado}-${ganador?.id ?? ''}`
     // En billar el puntaje son las bolas que le quedan a cada equipo (todos contra todos) o las que metió (bola 8)
     const billar = esBillar(juego) && Boolean(datos.bolas)
     const modoBillar = jornada.modo_billar ?? 'todos'
@@ -272,7 +278,7 @@ function Pelea({ id }) {
             {/* Al tocar cualquier botón de adentro, el menú se cierra */}
             <div id="acciones" className={menu ? 'acciones abierto' : 'acciones'} onClick={() => setMenu(false)}>
                 {jugando && <button className="ver-cambios" onClick={() => setViendoCambios(true)}>CAMBIOS</button>}
-                {torneo && <button className="ver-torneo" onClick={() => setViendoTorneo(true)}>TORNEO</button>}
+                {torneo && <button className="ver-torneo" onClick={() => setViendoTorneo(desenlace)}>TORNEO</button>}
                 {jugando && organiza && <button className="ver-permisos" onClick={() => setViendoPermisos(true)}>PERMISOS</button>}
                 {jugando && organiza && <button className="acabar" disabled={ocupado || (!torneo && !(maximo > 0))} title={torneo || maximo > 0 ? undefined : 'Todavía no hay puntos'} onClick={() => setPreguntando(enJuego ?? 'jornada')}>TERMINAR</button>}
                 {jugando && !anota && (
@@ -308,13 +314,13 @@ function Pelea({ id }) {
                     <small>{enPantalla.length === 2 ? 'Al mejor de 3: gana quien gane 2.' : 'Juegan todos contra todos entre ellos.'}</small>
                 </div>
             )}
-            {torneo && viendoTorneo && <Torneo equipos={equipos} partidos={partidos} cerrar={() => setViendoTorneo(false)} />}
+            {torneo && viendoTorneo === desenlace && <Torneo equipos={equipos} partidos={partidos} meta={jornada.puntos_para_ganar} corregir={organiza ? corregir : null} cerrar={() => setViendoTorneo(null)} />}
             {resultado && !fin && <p className="fin resultado-partido" role="status">{resultado}</p>}
             {jugando && viendoCambios && <Cambios jornadaId={jornada.id} billar={billar ? modoBillar : null} equipos={equipos} cerrar={() => setViendoCambios(false)} />}
             {jugando && organiza && viendoPermisos && <Permisos jornadaId={jornada.id} inscritos={inscritos} actualizar={cargar} cerrar={() => setViendoPermisos(false)} />}
             {tiro && <Tronera key={`${tiro.numero}-${tiro.nombre}`} tiro={tiro} terminar={terminarTiro} />}
             {fin && !tiro && <p className="fin" role="status">¡FIN!</p>}
-            {terminada && !tiro && equipos.length > 0 && <Victoria equipos={equipos} ganador={ganador} juego={juego} numero={jornada.id} />}
+            {terminada && !tiro && equipos.length > 0 && <Victoria key={desenlace} equipos={equipos} ganador={ganador} juego={juego} numero={jornada.id} />}
         </main>
     )
 }

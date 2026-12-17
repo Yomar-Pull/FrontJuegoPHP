@@ -117,6 +117,20 @@ h2 { text-shadow: 4px 0 0 #1a1026, -4px 0 0 #1a1026, 0 4px 0 #1a1026, 0 -4px 0 #
 .torneo ol { list-style: none; padding: 0; display: grid; gap: 8px; }
 .torneo .jugando { background: #ffd23f; }
 .torneo li em { font-style: normal; color: #c2222e; }
+/* CORREGIR: los puntos de un partido terminado se cambian en su misma fila */
+.torneo ul li { flex-wrap: wrap; }
+.torneo ul li > span { flex: 1; min-width: 0; }
+.torneo-corregir { flex: none; min-height: 40px; padding: 6px 10px; font-size: 10px; color: #3d2014; background: #fff6e0; box-shadow: 0 4px 0 #cdbb9b; }
+.torneo-corregir:hover { background: #ffe9b8; }
+.torneo-correccion { flex: 1 1 100%; outline: none; display: grid; gap: 10px; padding-top: 10px; border-top: 3px dashed #cdbb9b; }
+.torneo-correccion > div[role=group] { display: flex; align-items: center; gap: 10px; }
+.torneo-correccion > div[role=group] span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.torneo-correccion > div[role=group] b { min-width: 32px; text-align: center; }
+.torneo-correccion > div[role=group] button { flex: none; min-width: 48px; min-height: 44px; padding: 8px; font-size: 12px; }
+.torneo-correccion small.error { color: #c2222e; }
+.torneo-guardar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.torneo-guardar button { min-width: 0; min-height: 44px; padding: 8px; font-size: 11px; }
+.torneo .torneo-nota { font-size: 10px; color: #7a5a3a; }
 /* Cuando no quedan partidos y hay empate arriba: el aviso y el botón DESEMPATE, abajo en el centro */
 .desempate { position: absolute; left: 50%; bottom: 28px; z-index: 5; width: min(420px, calc(100% - 32px)); display: grid; gap: 12px; justify-items: center; padding: 16px; font-size: 12px; line-height: 1.6; text-align: center; color: #3d2014; background: #fff6e0; border: 4px solid #3d2014; box-shadow: 6px 6px 0 rgb(21 10 36 / .6); transform: translateX(-50%); }
 .desempate b { font-weight: 400; color: #c2222e; }
@@ -218,6 +232,8 @@ button.bola:disabled { cursor: wait; }
     /* El aviso del desempate, más chico y pegado abajo, para que tape menos */
     .desempate { bottom: 12px; gap: 8px; padding: 10px 12px; font-size: 10px; }
     .desempate small { font-size: 9px; }
+    /* En su propia línea, para que el nombre de los equipos no se corte */
+    .torneo-corregir { flex: 1 1 100%; }
     .muchos .acciones.abierto { top: 54px; }
     .gana-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .gana-botones > .pruebas { grid-column: 1 / -1; padding: 0; }
