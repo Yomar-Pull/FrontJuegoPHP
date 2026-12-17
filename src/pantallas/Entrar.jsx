@@ -11,6 +11,24 @@ export default function Entrar() {
     return usuario ? <Cuenta usuario={usuario} /> : <Formulario />
 }
 
+// Las mismas reglas que el back (RegistrarUsuarioRequest), para avisar antes de mandar.
+// La contraseña tiene máximo 72 porque el back la cifra con bcrypt, que no usa lo que pase de 72.
+const USUARIO_MIN = 3
+const CLAVE_MIN = 6
+const CLAVE_MAX = 72
+// Letras (también con acento y ñ), números, guiones y guiones bajos: lo mismo que alpha_dash en Laravel
+const USUARIO_VALIDO = /^[\p{L}\p{M}\p{N}_-]+$/u
+
+// Lo que está mal al crear la cuenta, o '' si todo está bien
+function problemaAlCrear(usuario, clave, repetida) {
+    if (usuario.length < USUARIO_MIN) return `El usuario debe tener al menos ${USUARIO_MIN} caracteres`
+    if (!USUARIO_VALIDO.test(usuario)) return 'El usuario solo puede tener letras, números, guiones (-) y guiones bajos (_)'
+    if (clave.length < CLAVE_MIN) return `La contraseña debe tener al menos ${CLAVE_MIN} caracteres`
+    if (clave.length > CLAVE_MAX) return `La contraseña puede tener máximo ${CLAVE_MAX} caracteres`
+    if (clave !== repetida) return 'Las contraseñas no son iguales'
+    return ''
+}
+
 // Quien manda a esta pantalla dice a dónde volver con state={{ volver }}
 function Formulario() {
     const navegar = useNavigate()
@@ -18,6 +36,7 @@ function Formulario() {
     const [nueva, setNueva] = useState(false)
     const [username, setUsername] = useState('')
     const [password, setPassword] = useState('')
+    const [repetida, setRepetida] = useState('')
     const [error, setError] = useState('')
     const [enviando, setEnviando] = useState(false)
 
@@ -26,11 +45,13 @@ function Formulario() {
         if (enviando) return
         if (!username.trim()) return setError('Escribe tu usuario')
         if (!password) return setError('Escribe tu contraseña')
-        if (nueva && password.length < 6) return setError('La contraseña debe tener al menos 6 caracteres')
+        const problema = nueva ? problemaAlCrear(username.trim(), password, repetida) : ''
+        if (problema) return setError(problema)
         setEnviando(true)
         setError('')
         try {
-            await (nueva ? registrar : iniciarSesion)(username.trim(), password)
+            if (nueva) await registrar(username.trim(), password, repetida)
+            else await iniciarSesion(username.trim(), password)
             navegar(volver, { replace: true })
         } catch (problema) {
             setError(problema.message)
@@ -47,8 +68,14 @@ function Formulario() {
             </label>
             <label>
                 Contraseña
-                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={nueva ? 'new-password' : 'current-password'} />
+                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={nueva ? 'new-password' : 'current-password'} maxLength={nueva ? CLAVE_MAX : undefined} />
             </label>
+            {nueva && (
+                <label>
+                    Repite la contraseña
+                    <input type="password" value={repetida} onChange={(e) => setRepetida(e.target.value)} autoComplete="new-password" maxLength={CLAVE_MAX} />
+                </label>
+            )}
             <button disabled={enviando}>{enviando ? 'ESPERA...' : nueva ? 'CREAR CUENTA' : 'ENTRAR'}</button>
             <p className="error" role="alert">{error}</p>
             <button type="button" className="enlace" onClick={() => { setNueva(!nueva); setError('') }}>{nueva ? 'Ya tengo cuenta' : 'No tengo cuenta'}</button>

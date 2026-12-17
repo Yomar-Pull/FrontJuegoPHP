@@ -156,11 +156,13 @@ export const esDemo = parametros.has('demo')
 // Cuenta: entrar, registrarse y salir. En la demo la cuenta es la de Ana, que organiza la jornada.
 export const usuarioActual = () => (esDemo ? { id: 0, username: 'Ana' } : leerCuenta()?.user ?? null)
 
-const entrarPor = (ruta) => async (username, password) => {
-    guardarCuenta(await pedir(ruta, { method: 'POST', body: JSON.stringify({ username, password }) }))
+export async function iniciarSesion(username, password) {
+    guardarCuenta(await pedir('/user/login', { method: 'POST', body: JSON.stringify({ username, password }) }))
 }
-export const iniciarSesion = entrarPor('/user/login')
-export const registrar = entrarPor('/user/registrar')
+// Al crear la cuenta, el back pide la contraseña dos veces (password_confirmation)
+export async function registrar(username, password, repetida) {
+    guardarCuenta(await pedir('/user/registrar', { method: 'POST', body: JSON.stringify({ username, password, password_confirmation: repetida }) }))
+}
 
 export async function cerrarSesion() {
     if (esDemo) return
