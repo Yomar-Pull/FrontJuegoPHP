@@ -1,11 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import Equipo, { puntosDe } from '../componentes/Equipo.jsx'
-import { esDemo, finalizarJornada, guardarPuntos, marcarBola, puedeAnotar, traerTodo, usuarioActual } from '../api/api.js'
+import { esDemo, finalizarJornada, guardarPuntos, guardarPuntosPartido, marcarBola, pedirDesempate, puedeAnotar, terminarPartido, traerTodo, usuarioActual } from '../api/api.js'
 import { miRol } from '../api/sesion.js'
 import Terminar from '../componentes/Terminar.jsx'
 import Cambios from '../componentes/Cambios.jsx'
 import Permisos from '../componentes/Permisos.jsx'
+import Torneo from '../componentes/Torneo.jsx'
 import Tronera from '../componentes/Tronera.jsx'
 import Victoria from '../componentes/Victoria.jsx'
 import { esBillar, escenaDe, esRayada, tonoBola } from '../api/juegos.js'
@@ -14,6 +15,15 @@ import { inicio, nuevaPartida, verPartidas } from '../rutas/direcciones.js'
 
 // Phaser pesa bastante, por eso solo se descarga al abrir una partida
 const Lienzo = lazy(() => import('../juego/Lienzo.jsx'))
+
+// Torneo: el partido que se estaba jugando y ya terminó desde la última consulta. Su resultado se anuncia un momento.
+function partidoQueTermino(antes, { partidos, equipos }) {
+    const jugado = antes?.partidos?.find((p) => p.estado === 'en_juego')
+    const ahora = jugado && partidos?.find((p) => p.id === jugado.id)
+    if (!ahora || ahora.estado !== 'finalizado') return null
+    const ganador = equipos.find((e) => e.id === ahora.ganador_id)
+    return ganador ? `¡GANA ${ganador.nombre}!` : '¡EMPATE!'
+}
 
 // Billar: la bola que entró desde la última consulta, con lo que necesita la repetición 3D.
 // En todos contra todos el equipo la pierde; en bola 8 la mete y festeja (y si es la 8, gana).
@@ -46,6 +56,9 @@ export default function Partida() {
     return <Pelea key={id} id={id} />
 }
 
+// "Rojo, Azul y Verde"
+const enLista = (nombres) => (nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}` : nombres.join(''))
+
 function Pelea({ id }) {
     const [datos, setDatos] = useState(null)
     const [error, setError] = useState('')
@@ -54,6 +67,9 @@ function Pelea({ id }) {
     const [preguntando, setPreguntando] = useState(false)
     const [viendoCambios, setViendoCambios] = useState(false)
     const [viendoPermisos, setViendoPermisos] = useState(false)
+    const [viendoTorneo, setViendoTorneo] = useState(false)
+    // Torneo: el resultado del partido que acaba de terminar, mientras se anuncia
+    const [resultado, setResultado] = useState(null)
     // En el celular, los botones van juntos en un menú (☰)
     const [menu, setMenu] = useState(false)
     const [fin, setFin] = useState(false)
@@ -75,8 +91,12 @@ function Pelea({ id }) {
             // Si ya se pidió algo más nuevo, esta respuesta no sirve
             if (mio !== turno.current) return
             // Si alguien termina la partida, se ve el ¡FIN! en todas las pantallas
-            if (estadoAntes.current === 'en_juego' && nuevos.jornada.estado === 'finalizada') setFin(true)
+            const termino = estadoAntes.current === 'en_juego' && nuevos.jornada.estado === 'finalizada'
+            if (termino) setFin(true)
             estadoAntes.current = nuevos.jornada.estado
+            // Torneo: cuando termina un partido se anuncia quién lo ganó (si terminó la jornada, ya está el ¡FIN!)
+            const anuncio = partidoQueTermino(ultimos.current, nuevos)
+            if (anuncio && !termino) setResultado(anuncio)
             // Todos ven la repetición, no solo quien marcó la bola. Sin animaciones, solo baja el marcador.
             // Mientras dura, la pelea de atrás sigue con los puntos de antes: el golpe y el festejo se ven al cerrarla
             const entro = bolaQueEntro(bolasAntes.current, nuevos)
@@ -115,6 +135,13 @@ function Pelea({ id }) {
         return () => clearTimeout(reloj)
     }, [fin, tiro])
 
+    // El resultado del partido se ve un momento y se va
+    useEffect(() => {
+        if (!resultado) return
+        const reloj = setTimeout(() => setResultado(null), 1800)
+        return () => clearTimeout(reloj)
+    }, [resultado])
+
     // Guarda algo en la API y vuelve a cargar. Mientras tanto no se consulta sola.
     async function guardar(accion) {
         guardando.current = true
@@ -130,14 +157,21 @@ function Pelea({ id }) {
         guardando.current = false
         setOcupado(false)
     }
-    const cambiar = (equipo, cantidad) => guardar(() => guardarPuntos(equipo.id, puntosDe(equipo) + cantidad))
+    // En el torneo se anotan los puntos del partido en juego; en los demás, el puntaje del equipo
+    const cambiar = (equipo, cantidad, partido) => guardar(() => (partido
+        ? guardarPuntosPartido(partido, equipo.id, puntosDe(equipo) + cantidad)
+        : guardarPuntos(equipo.id, puntosDe(equipo) + cantidad)))
+    const desempatar = (jornadaId) => guardar(() => pedirDesempate(jornadaId))
     const marcar = (bola, perdida, equipoId) => guardar(() => marcarBola(bola, perdida, equipoId))
 
-    async function terminar() {
+    // Termina el partido en juego del torneo o, si no hay, la jornada
+    async function terminar(partido) {
         guardando.current = true
         turno.current++
         try {
-            await finalizarJornada(datos.jornada.id)
+            if (partido) await terminarPartido(partido)
+            else await finalizarJornada(datos.jornada.id)
+            setPreguntando(false)
         } finally {
             // Aunque falle, mira cómo quedó: quizás otra persona ya la terminó
             await cargar()
@@ -159,6 +193,24 @@ function Pelea({ id }) {
     const modoBillar = jornada.modo_billar ?? 'todos'
     // En bola 8 la 8 es de los dos equipos: cada uno la ve al final de sus bolas
     const bolasDe = (equipo) => datos.bolas.filter((b) => b.equipo_id === equipo.id || (modoBillar === 'bola8' && b.numero === 8))
+    // Torneo de todos contra todos (los juegos que no son billar). El puntaje de cada equipo son los partidos que ganó.
+    // En pantalla van los dos equipos del partido en juego, con los puntos de ese partido.
+    const partidos = billar ? [] : datos.partidos ?? []
+    const torneo = partidos.length > 0
+    const enJuego = (jugando && partidos.find((p) => p.estado === 'en_juego')) || null
+    const conPuntos = (equipoId, valor) => ({ ...equipos.find((e) => e.id === equipoId), puntaje: { valor } })
+    // Ya no quedan partidos y hay empate arriba: espera el desempate (o que quien organiza termine igual)
+    const esperaDesempate = torneo && jugando && !enJuego && empate
+    let enPantalla = equipos
+    if (enJuego) enPantalla = [conPuntos(enJuego.equipo_a_id, enJuego.puntos_a), conPuntos(enJuego.equipo_b_id, enJuego.puntos_b)]
+    else if (esperaDesempate) enPantalla = equipos.filter((e) => puntosDe(e) === maximo)
+    // El partido: "Partido 2 de 6" o "Desempate 1 de 3", y a cuántos puntos se gana
+    const serie = enJuego ? partidos.filter((p) => p.serie === enJuego.serie) : []
+    const cualPartido = enJuego ? ` · ${enJuego.desempate ? 'Desempate' : 'Partido'} ${serie.indexOf(enJuego) + 1} de ${serie.length}${jornada.puntos_para_ganar ? ` · a ${jornada.puntos_para_ganar}` : ''}` : ''
+    const [lidera] = enPantalla.filter((e) => puntosDe(e) === Math.max(...enPantalla.map(puntosDe)))
+    const ganaPartido = enJuego && puntosDe(enPantalla[0]) !== puntosDe(enPantalla[1]) ? lidera : null
+    // El color sale del lugar del equipo en la jornada, para que no cambie de un partido a otro
+    const colorDe = (equipo) => colorDeEquipo(equipo.nombre, equipos.findIndex((e) => e.id === equipo.id))
     // La demo no trae inscritos: sus personas ya vienen con el rol
     const inscritos = datos.inscritos ?? equipos.flatMap((e) => e.participantes)
     const rol = miRol(jornada.id, inscritos)
@@ -173,14 +225,15 @@ function Pelea({ id }) {
             : 'En esta partida los puntos los anota quien organiza. Tú los ves en vivo.'
     // Lo que necesita la escena de Phaser. Ella compara y solo anima lo que cambió
     const partida = {
-        entrada,
+        // Cada partido nuevo del torneo repite la entrada (VS)
+        entrada: `${entrada}-${enJuego?.id ?? ''}`,
         escena: escenaDe(juego),
         // Billar, todos contra todos: cuando un equipo pierde una bola, los demás festejan
         rivalesFestejan: billar && modoBillar === 'todos',
-        equipos: equipos.map((equipo, i) => ({
+        equipos: enPantalla.map((equipo) => ({
             id: equipo.id,
             nombre: equipo.nombre,
-            color: colorDeEquipo(equipo.nombre, i),
+            color: colorDe(equipo),
             puntos: tiro?.puntos.get(equipo.id) ?? puntosDe(equipo),
             final: !terminada || tiro?.estado === 'en_juego' ? null : puntosDe(equipo) === maximo ? 'celebra' : 'mareo',
             participantes: equipo.participantes,
@@ -188,10 +241,10 @@ function Pelea({ id }) {
     }
 
     return (
-        <main className={equipos.length === 2 ? 'pantalla' : 'pantalla muchos'}>
+        <main className={enPantalla.length === 2 ? 'pantalla' : 'pantalla muchos'}>
             <Suspense fallback={null}><Lienzo escena="Pelea" datos={partida} /></Suspense>
-            <div className={equipos.length === 2 ? 'mandos dos' : 'mandos'}>
-                {equipos.map((equipo) => (
+            <div className={enPantalla.length === 2 ? 'mandos dos' : 'mandos'}>
+                {enPantalla.map((equipo) => (
                     <Equipo
                         key={equipo.id}
                         equipo={equipo}
@@ -199,8 +252,8 @@ function Pelea({ id }) {
                         terminada={terminada}
                         empate={empate}
                         ocupado={ocupado}
-                        anota={anota}
-                        cambiar={cambiar}
+                        anota={anota && (!torneo || Boolean(enJuego))}
+                        cambiar={(equipo, cantidad) => cambiar(equipo, cantidad, enJuego)}
                         bolas={billar ? bolasDe(equipo) : null}
                         modo={modoBillar}
                         corrige={organiza}
@@ -211,7 +264,7 @@ function Pelea({ id }) {
             </div>
             <h1>
                 {jornada.nombre}
-                <small>{juego ? juego.nombre : 'Juego por elegir'}{esDemo && ' (DEMO)'}</small>
+                <small>{juego ? juego.nombre : 'Juego por elegir'}{cualPartido}{esDemo && ' (DEMO)'}</small>
             </h1>
             <p className="aviso" role="status">{error}</p>
             <button className="repetir" onClick={() => { setFin(false); setEntrada(entrada + 1) }} aria-label="Repetir entrada" title="Repetir entrada">↻</button>
@@ -219,8 +272,9 @@ function Pelea({ id }) {
             {/* Al tocar cualquier botón de adentro, el menú se cierra */}
             <div id="acciones" className={menu ? 'acciones abierto' : 'acciones'} onClick={() => setMenu(false)}>
                 {jugando && <button className="ver-cambios" onClick={() => setViendoCambios(true)}>CAMBIOS</button>}
+                {torneo && <button className="ver-torneo" onClick={() => setViendoTorneo(true)}>TORNEO</button>}
                 {jugando && organiza && <button className="ver-permisos" onClick={() => setViendoPermisos(true)}>PERMISOS</button>}
-                {jugando && organiza && <button className="acabar" disabled={ocupado || !(maximo > 0)} title={maximo > 0 ? undefined : 'Todavía no hay puntos'} onClick={() => setPreguntando(true)}>TERMINAR</button>}
+                {jugando && organiza && <button className="acabar" disabled={ocupado || (!torneo && !(maximo > 0))} title={torneo || maximo > 0 ? undefined : 'Todavía no hay puntos'} onClick={() => setPreguntando(enJuego ?? 'jornada')}>TERMINAR</button>}
                 {jugando && !anota && (
                     <nav className="salidas">
                         <Link className="boton" to={verPartidas}>OTRAS PARTIDAS</Link>
@@ -240,7 +294,22 @@ function Pelea({ id }) {
                     {porQue}
                 </p>
             )}
-            {jugando && preguntando && <Terminar equipos={equipos} ganador={primero} terminar={terminar} cerrar={() => setPreguntando(false)} />}
+            {/* TERMINAR pregunta por el partido que estaba en juego al tocarlo: si ese termina solo, la pregunta se cierra */}
+            {jugando && preguntando === 'jornada' && !enJuego && <Terminar equipos={equipos} ganador={primero} terminar={() => terminar(null)} cerrar={() => setPreguntando(false)} />}
+            {jugando && preguntando && preguntando.id === enJuego?.id && (
+                <Terminar titulo="¿Terminar el partido?" equipos={enPantalla} ganador={ganaPartido} terminar={() => terminar(preguntando)} cerrar={() => setPreguntando(false)} />
+            )}
+            {esperaDesempate && (
+                <div className="desempate" role="status">
+                    <p><b>¡EMPATE!</b> {enLista(enPantalla.map((e) => e.nombre))} {maximo ? `ganaron ${maximo} ${maximo === 1 ? 'partido' : 'partidos'} cada uno` : 'no ganaron ningún partido'}.</p>
+                    {organiza ? (
+                        <button disabled={ocupado} onClick={() => desempatar(jornada.id)}>DESEMPATE</button>
+                    ) : <p>Quien organiza arma el desempate.</p>}
+                    <small>{enPantalla.length === 2 ? 'Al mejor de 3: gana quien gane 2.' : 'Juegan todos contra todos entre ellos.'}</small>
+                </div>
+            )}
+            {torneo && viendoTorneo && <Torneo equipos={equipos} partidos={partidos} cerrar={() => setViendoTorneo(false)} />}
+            {resultado && !fin && <p className="fin resultado-partido" role="status">{resultado}</p>}
             {jugando && viendoCambios && <Cambios jornadaId={jornada.id} billar={billar ? modoBillar : null} equipos={equipos} cerrar={() => setViendoCambios(false)} />}
             {jugando && organiza && viendoPermisos && <Permisos jornadaId={jornada.id} inscritos={inscritos} actualizar={cargar} cerrar={() => setViendoPermisos(false)} />}
             {tiro && <Tronera key={`${tiro.numero}-${tiro.nombre}`} tiro={tiro} terminar={terminarTiro} />}

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { puntosDe } from './Equipo.jsx'
 
 // Pregunta antes de terminar, porque no se puede deshacer
-export default function Terminar({ equipos, ganador, terminar, cerrar }) {
+// "titulo" cambia la pregunta: en el torneo se termina un partido y no la partida entera.
+export default function Terminar({ equipos, ganador, terminar, cerrar, titulo = '¿Terminar la partida?' }) {
     const ventana = useRef(null)
     const [enviando, setEnviando] = useState(false)
     const [error, setError] = useState('')
@@ -27,7 +28,7 @@ export default function Terminar({ equipos, ganador, terminar, cerrar }) {
 
     return (
         <dialog ref={ventana} className="terminar" aria-labelledby="terminar-titulo" onCancel={(e) => { e.preventDefault(); if (!enviando) cerrar() }}>
-            <p id="terminar-titulo" className="terminar-titulo">¿Terminar la partida?</p>
+            <p id="terminar-titulo" className="terminar-titulo">{titulo}</p>
             <ul>
                 {equipos.map((equipo) => (
                     <li key={equipo.id} className={equipo === ganador ? 'primero' : ''}>

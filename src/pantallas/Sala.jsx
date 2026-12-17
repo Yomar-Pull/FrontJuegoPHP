@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import Oficina from '../componentes/Oficina.jsx'
 import ArmarEquipos from '../componentes/ArmarEquipos.jsx'
-import { cambiarModoBillar, cambiarSobrantes, crearJornada, iniciarJornada, jornadasAbiertas, miParticipante, puedeOrganizar, repartirEquipos, traerSala, usuarioActual } from '../api/api.js'
+import { cambiarModoBillar, cambiarPuntosParaGanar, cambiarSobrantes, crearJornada, iniciarJornada, jornadasAbiertas, miParticipante, puedeOrganizar, repartirEquipos, traerSala, usuarioActual } from '../api/api.js'
 import { BOLAS, esBillar, repartoBolas } from '../api/juegos.js'
 import { colorDeEquipo, colores } from '../juego/dibujos/personajes.js'
 import { elegirJuego, entrar, inicio, nuevaPartida, unirme, verPartida, verSala } from '../rutas/direcciones.js'
@@ -182,6 +182,18 @@ function Espera({ id }) {
     const cambiarSobran = () => hacer(() => cambiarSobrantes(jornada.id, sobrantes === 'repartir' ? 'excluir' : 'repartir'))
     const cambiarModo = () => hacer(() => cambiarModoBillar(jornada.id, bola8 ? 'todos' : 'bola8'))
 
+    // Los juegos que no son billar se juegan en torneo: todos contra todos, un partido a la vez.
+    // Quien organiza elige a cuántos puntos se gana cada partido; sin número, el partido termina con TERMINAR.
+    const torneo = juego && !billar
+    const meta = jornada.puntos_para_ganar ?? null
+    const METAS = [null, 3, 5, 7, 10]
+    const siguienteMeta = METAS[(METAS.indexOf(meta) + 1) % METAS.length] ?? null
+    const cambiarMeta = () => hacer(() => cambiarPuntosParaGanar(jornada.id, siguienteMeta))
+    const partidos = equipos.length * (equipos.length - 1) / 2
+    let torneoTexto = 'Torneo: todos contra todos, un partido a la vez. Gana quien gane más partidos.'
+    if (equipos.length > 1) torneoTexto = `Torneo: ${partidos} ${partidos === 1 ? 'partido' : 'partidos'}, todos contra todos. Gana quien gane más.`
+    torneoTexto += meta ? ` Cada partido se gana a ${meta} puntos.` : ' Cada partido termina con TERMINAR.'
+
     let paso = '¡Todo listo! Ya pueden iniciar.'
     if (jornada.estado === 'en_juego') paso = 'La partida ya empezó.'
     else if (jornada.estado === 'finalizada') paso = 'Esta jornada ya terminó.'
@@ -232,6 +244,7 @@ function Espera({ id }) {
                     <b>{personas.length} {personas.length === 1 ? 'jugador' : 'jugadores'} · {juego ? juego.nombre : 'Sin juego'}</b>
                     <span role="status">{paso}</span>
                     {billar && abierta && <span>{bolasTexto}</span>}
+                    {torneo && abierta && <span>{torneoTexto}</span>}
                     {error && <span className="error" role="alert">{error}</span>}
                 </p>
                 <div className="datos">
@@ -250,6 +263,11 @@ function Espera({ id }) {
                             {organiza && billar && !bola8 && sobran > 0 && (
                                 <button className="suave" disabled={ocupado} onClick={cambiarSobran} aria-label={`Las bolas que sobran ${sobrantes === 'repartir' ? 'se reparten' : 'no se usan'}. Cambiar`}>
                                     {sobrantes === 'repartir' ? 'SOBRAN: REPARTIR' : 'SOBRAN: NO USAR'}
+                                </button>
+                            )}
+                            {organiza && torneo && (
+                                <button className="suave" disabled={ocupado} onClick={cambiarMeta} aria-label={`Cada partido ${meta ? `se gana a ${meta} puntos` : 'termina con TERMINAR'}. Cambiar`}>
+                                    {meta ? `GANA A ${meta}` : 'GANA A: LIBRE'}
                                 </button>
                             )}
                             {organiza && <button disabled={ocupado || !listo} onClick={iniciar}>INICIAR</button>}

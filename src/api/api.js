@@ -62,6 +62,71 @@ const bolasDemo = !esBillar(demo.juego) ? null : [
 const recontarDemo = () => demo.equipos.forEach((e) => { e.puntaje.valor = bolasDemo.filter((b) => b.equipo_id === e.id && b.perdida === bola8Demo).length })
 if (bolasDemo) recontarDemo()
 
+// ?demo&torneo: torneo de todos contra todos con 3 equipos, a 3 puntos. Hace lo mismo que Partido.php en el back.
+const torneoDemo = new URLSearchParams(location.search).has('torneo') && !esBillar(demo.juego)
+let partidosDemo = null
+if (torneoDemo) {
+    demo.equipos.push({
+        id: 3,
+        nombre: 'Equipo Verde',
+        puntaje: { valor: 0 },
+        participantes: [{ id: 5, nombre: 'Sofía', personaje: 'gorra' }, { id: 6, nombre: 'Diego', personaje: 'lentes' }],
+    })
+    demo.jornada.puntos_para_ganar = 3
+    partidosDemo = []
+    agregarDemo(todosContraTodos(demo.equipos.map((e) => e.id)), 0)
+}
+
+// Método del círculo: el primero queda fijo y los demás giran. Cada ronda, cada equipo juega una vez.
+function todosContraTodos(ids) {
+    const lista = ids.length % 2 ? [...ids, null] : [...ids]
+    const pares = []
+    let anterior = []
+    for (let ronda = 0; ronda < lista.length - 1; ronda++) {
+        const partidos = []
+        for (let i = 0; i < lista.length / 2; i++) {
+            const [a, b] = [lista[i], lista[lista.length - 1 - i]]
+            if (a && b) partidos.push([a, b])
+        }
+        // Primero el que no repite equipos con el anterior
+        const repite = (par) => par.filter((id) => anterior.includes(id)).length
+        partidos.sort((p, q) => repite(p) - repite(q))
+        pares.push(...partidos)
+        anterior = partidos.at(-1)
+        lista.splice(1, 0, lista.pop())
+    }
+    return pares
+}
+
+function agregarDemo(pares, serie) {
+    const orden = partidosDemo.length
+    const nombre = (id) => ({ id, nombre: demo.equipos.find((e) => e.id === id).nombre })
+    pares.forEach(([a, b], i) => partidosDemo.push({
+        id: 700 + orden + i, jornada_id: 0, equipo_a_id: a, equipo_b_id: b, puntos_a: 0, puntos_b: 0, ganador_id: null,
+        estado: i ? 'pendiente' : 'en_juego', desempate: serie > 0, serie, orden: orden + i + 1, equipo_a: nombre(a), equipo_b: nombre(b),
+    }))
+}
+
+const primerosDemo = () => {
+    const maximo = Math.max(...demo.equipos.map((e) => e.puntaje.valor))
+    return demo.equipos.filter((e) => e.puntaje.valor === maximo)
+}
+
+function cerrarDemo(partido) {
+    const { puntos_a: a, puntos_b: b } = partido
+    Object.assign(partido, { estado: 'finalizado', ganador_id: a > b ? partido.equipo_a_id : b > a ? partido.equipo_b_id : null })
+    // Al mejor de 3: si alguien ya ganó 2, el que falta no se juega
+    const serie = partidosDemo.filter((p) => p.serie === partido.serie)
+    const ganados = (id) => serie.filter((p) => p.ganador_id === id).length
+    if (partido.desempate && new Set(serie.flatMap((p) => [p.equipo_a_id, p.equipo_b_id])).size === 2 && Math.max(ganados(partido.equipo_a_id), ganados(partido.equipo_b_id)) >= 2) {
+        partidosDemo = partidosDemo.filter((p) => p.serie !== partido.serie || p.estado !== 'pendiente')
+    }
+    demo.equipos.forEach((e) => { e.puntaje.valor = partidosDemo.filter((p) => p.ganador_id === e.id).length })
+    const siguiente = partidosDemo.find((p) => p.estado === 'pendiente')
+    if (siguiente) siguiente.estado = 'en_juego'
+    else if (primerosDemo().length === 1) demo.jornada.estado = 'finalizada'
+}
+
 // Otras partidas de la demo, para mirarlas como espectador
 const vivasDemo = [
     ['Torneo del martes', 'Billar', ['Sofía', 'Diego'], ['Carla', 'Bruno']],
@@ -127,7 +192,7 @@ export async function traerTodo(id) {
         if (viva) return viva
         // Las partidas del historial ya terminaron. Cualquier otra es la de Ana
         const pasada = historialDemo.find((p) => p.id === Number(id))
-        if (!pasada) return structuredClone({ ...demo, ...(bolasDemo && { bolas: bolasDemo }) })
+        if (!pasada) return structuredClone({ ...demo, ...(bolasDemo && { bolas: bolasDemo }), ...(partidosDemo && { partidos: partidosDemo }) })
         return { jornada: { id: pasada.id, nombre: 'Viernes de juegos', estado: 'finalizada' }, juego: pasada.juego, equipos: await marcadorDe(pasada.id) }
     }
 
@@ -138,10 +203,11 @@ export async function traerTodo(id) {
         pedir(`/jornadas/${id}/participantes`),
     ])
     const juego = jornada.juego_id ? await pedir(`/juegos/${jornada.juego_id}`) : null
-    // En billar, también las bolas de cada equipo
+    // En billar, también las bolas de cada equipo. En los demás juegos, los partidos del torneo.
     const bolas = esBillar(juego) ? await pedir(`/jornadas/${id}/bolas`) : null
+    const partidos = esBillar(juego) ? null : await pedir(`/jornadas/${id}/partidos`)
     equipos.sort((a, b) => a.id - b.id)
-    return { jornada, juego, equipos, inscritos, bolas }
+    return { jornada, juego, equipos, inscritos, bolas, partidos }
 }
 
 // En la demo, cada cambio de Ana queda anotado aquí
@@ -158,6 +224,49 @@ export async function guardarPuntos(equipoId, valor) {
         method: 'PUT',
         body: JSON.stringify({ valor }),
     })
+}
+
+// Torneo: anota los puntos de un equipo en el partido que se está jugando.
+// Si llega a los puntos para ganar, el back termina el partido solo y pone en juego el siguiente.
+export async function guardarPuntosPartido(partido, equipoId, valor) {
+    if (esDemo) {
+        const jugado = partidosDemo.find((p) => p.id === partido.id)
+        const lado = equipoId === jugado.equipo_a_id ? 'puntos_a' : 'puntos_b'
+        const equipo = demo.equipos.find((e) => e.id === equipoId)
+        cambiosDemo.unshift({ id: cambiosDemo.length + 1, quien: 'Ana', equipo: equipo.nombre, antes: jugado[lado], despues: valor, fecha: new Date().toISOString() })
+        jugado[lado] = valor
+        if (demo.jornada.puntos_para_ganar && valor >= demo.jornada.puntos_para_ganar) cerrarDemo(jugado)
+        return
+    }
+    await pedir(`/partidos/${partido.id}/puntos`, { method: 'PUT', body: JSON.stringify({ equipo_id: equipoId, valor }) })
+}
+
+// Torneo: quien organiza termina el partido. Si están iguales, queda empatado.
+export async function terminarPartido(partido) {
+    if (esDemo) return cerrarDemo(partidosDemo.find((p) => p.id === partido.id))
+    await pedir(`/partidos/${partido.id}/terminar`, { method: 'POST' })
+}
+
+// Torneo: si al final hay empate arriba, quien organiza pide el desempate.
+// Con 2 empatados, al mejor de 3; con 3 o más, todos contra todos entre ellos.
+export async function pedirDesempate(jornadaId) {
+    if (esDemo) {
+        const empatados = primerosDemo().map((e) => e.id)
+        const serie = Math.max(...partidosDemo.map((p) => p.serie)) + 1
+        const [a, b] = empatados
+        agregarDemo(empatados.length === 2 ? [[a, b], [b, a], [a, b]] : todosContraTodos(empatados), serie)
+        return
+    }
+    await pedir(`/jornadas/${jornadaId}/desempate`, { method: 'POST' })
+}
+
+// Torneo: a cuántos puntos se gana cada partido. null es sin límite (lo termina quien organiza).
+export async function cambiarPuntosParaGanar(jornadaId, puntos) {
+    if (esDemo) {
+        salaDemo.jornada.puntos_para_ganar = puntos
+        return
+    }
+    await pedir(`/jornadas/${jornadaId}/puntos-para-ganar`, { method: 'PATCH', body: JSON.stringify({ puntos_para_ganar: puntos }) })
 }
 
 // Quien organiza da o quita el permiso para anotar puntos
@@ -407,7 +516,7 @@ export async function cambiarDisponible(id) {
 
 // Sala de espera
 const salaDemo = {
-    jornada: { id: 0, nombre: 'Jornada demo', estado: 'creada', juego_id: 3, codigo_acceso: 'DEMO42', bolas_sobrantes: 'excluir', modo_billar: demo.jornada.modo_billar },
+    jornada: { id: 0, nombre: 'Jornada demo', estado: 'creada', juego_id: 3, codigo_acceso: 'DEMO42', bolas_sobrantes: 'excluir', modo_billar: demo.jornada.modo_billar, puntos_para_ganar: null },
     juego: { id: 3, ...demo.juego },
     personas: [],
     equipos: [],
