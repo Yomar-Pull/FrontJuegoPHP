@@ -361,26 +361,28 @@ const historialDemo = [
 ].map(([juego, rojo, azul], i) => ({ id: 5 - i, juego: { nombre: juego }, rojo, azul }))
 
 // Las partidas terminadas, de la más nueva a la más antigua
+// Las partidas terminadas, la más nueva primero. El back ya manda cada una con su juego
+// y sus equipos (puntaje y participantes): una sola llamada para toda la vitrina.
 export async function traerHistorial() {
     if (esDemo) {
         return historialDemo.map(({ id, juego, rojo, azul }, i) => ({
             id,
             juego,
             jornada: { id, nombre: 'Viernes de juegos' },
+            equipos: demo.equipos.map((e, n) => ({ ...e, puntaje: { valor: n ? azul : rojo } })),
             ganadorId: rojo === azul ? null : rojo > azul ? 1 : 2,
             fecha: Date.now() - i * 7 * 24 * 3600 * 1000,
         }))
     }
-    const [resultados, juegos] = await Promise.all([pedir('/historial'), pedir('/juegos')])
-    return resultados
-        .sort((a, b) => b.id - a.id)
-        .map((r) => ({
-            id: r.id,
-            juego: juegos.find((j) => j.id === r.jornada.juego_id) ?? null,
-            jornada: r.jornada,
-            ganadorId: r.equipo_ganador_id,
-            fecha: r.created_at,
-        }))
+    const resultados = await pedir('/historial')
+    return resultados.map(({ jornada: { juego, equipos, ...jornada }, ...r }) => ({
+        id: r.id,
+        juego: juego ?? null,
+        jornada,
+        equipos,
+        ganadorId: r.equipo_ganador_id,
+        fecha: r.created_at,
+    }))
 }
 
 export async function marcadorDe(jornadaId) {

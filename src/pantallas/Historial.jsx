@@ -4,7 +4,7 @@ import FondoCiudad from '../componentes/FondoCiudad.jsx'
 import Personaje from '../componentes/Personaje.jsx'
 import Trofeo from '../componentes/Trofeo.jsx'
 import { puntosDe } from '../componentes/Equipo.jsx'
-import { marcadorDe, traerHistorial } from '../api/api.js'
+import { traerHistorial } from '../api/api.js'
 import { colorDeEquipo } from '../juego/dibujos/personajes.js'
 import { inicio, nuevaPartida, verPartida } from '../rutas/direcciones.js'
 
@@ -59,17 +59,9 @@ export default function Historial() {
 
 // Una partida en la vitrina
 function Repisa({ partida }) {
-    const [equipos, setEquipos] = useState(null)
-    const [fallo, setFallo] = useState(false)
+    // Los equipos ya vienen en el historial, con su puntaje y participantes
+    const { equipos } = partida
     const [activa, setActiva] = useState(false)
-
-    useEffect(() => {
-        let vigente = true
-        marcadorDe(partida.jornada.id)
-            .then((lista) => { if (vigente) setEquipos(lista) })
-            .catch(() => { if (vigente) setFallo(true) })
-        return () => { vigente = false }
-    }, [partida])
 
     const color = (equipo) => colorDeEquipo(equipo.nombre, equipos.indexOf(equipo))
     const ganador = equipos?.find((e) => e.id === partida.ganadorId)
@@ -99,7 +91,6 @@ function Repisa({ partida }) {
                         </div>
                     ))}
                     {restantes > 0 && <span className="restantes" aria-label={`y ${restantes} más`}>+{restantes}</span>}
-                    {fallo && <p>No se pudo cargar</p>}
                 </div>
                 <div className="placa">
                     <p className="juego">{partida.juego?.nombre ?? 'Sin juego'}</p>
