@@ -319,7 +319,7 @@ export async function marcarBola(bola, perdida, equipoId) {
         if (bola8Demo && marcada.numero === 8) marcada.equipo_id = perdida ? equipoId : null
         marcada.historial.unshift({ id: Date.now(), perdida, user: { username: 'Ana' }, created_at: new Date().toISOString() })
         recontarDemo()
-        if (bola8Demo && marcada.numero === 8 && perdida) demo.jornada.estado = 'finalizada'
+        if (bola8Demo && marcada.numero === 8) demo.jornada.estado = perdida ? 'finalizada' : 'en_juego'
         return
     }
     await pedir(`/bolas/${bola.id}`, { method: 'PATCH', body: JSON.stringify({ perdida, ...(equipoId && { equipo_id: equipoId }) }) })

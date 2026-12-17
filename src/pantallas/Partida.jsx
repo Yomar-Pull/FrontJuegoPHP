@@ -199,6 +199,8 @@ function Pelea({ id }) {
     const modoBillar = jornada.modo_billar ?? 'todos'
     // En bola 8 la 8 es de los dos equipos: cada uno la ve al final de sus bolas
     const bolasDe = (equipo) => datos.bolas.filter((b) => b.equipo_id === equipo.id || (modoBillar === 'bola8' && b.numero === 8))
+    // Meter la 8 termina la partida. Si fue un error, quien organiza la devuelve y se sigue jugando.
+    const ochoMetida = billar && modoBillar === 'bola8' ? datos.bolas.find((b) => b.numero === 8 && b.perdida) : null
     // Torneo de todos contra todos (los juegos que no son billar). El puntaje de cada equipo son los partidos que ganó.
     // En pantalla van los dos equipos del partido en juego, con los puntos de ese partido.
     const partidos = billar ? [] : datos.partidos ?? []
@@ -291,6 +293,7 @@ function Pelea({ id }) {
                     <nav className="salidas">
                         <Link className="boton" to={nuevaPartida}>OTRA PARTIDA</Link>
                         <Link className="boton" to={inicio}>INICIO</Link>
+                        {ochoMetida && organiza && <button className="boton" disabled={ocupado} onClick={() => marcar(ochoMetida, false)}>DEVOLVER LA 8</button>}
                     </nav>
                 )}
             </div>
