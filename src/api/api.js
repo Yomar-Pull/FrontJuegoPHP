@@ -479,6 +479,25 @@ export async function repartirEquipos(id, equipos) {
     return repartidos.sort((a, b) => a.id - b.id)
 }
 
+// Armar los equipos a mano (quien organiza). Primero se crea el equipo vacío...
+export async function crearEquipo(jornadaId, nombre) {
+    if (esDemo) {
+        if (salaDemo.equipos.some((e) => e.nombre === nombre)) throw new Error('Ese equipo ya existe en la partida')
+        salaDemo.equipos.push({ id: Math.max(0, ...salaDemo.equipos.map((e) => e.id)) + 1, nombre, participantes: [] })
+        return
+    }
+    await pedir(`/jornadas/${jornadaId}/equipos`, { method: 'POST', body: JSON.stringify({ nombre }) })
+}
+
+// ...y después se pone a cada persona que no tiene equipo
+export async function ponerEnEquipo(equipoId, persona) {
+    if (esDemo) {
+        salaDemo.equipos.find((e) => e.id === equipoId).participantes.push(persona)
+        return
+    }
+    await pedir(`/equipos/${equipoId}/participantes`, { method: 'POST', body: JSON.stringify({ participante_id: persona.id }) })
+}
+
 export async function iniciarJornada(id) {
     if (esDemo) {
         salaDemo.jornada.estado = 'en_juego'

@@ -87,6 +87,20 @@ h2 { text-shadow: 4px 0 0 #1a1026, -4px 0 0 #1a1026, 0 4px 0 #1a1026, 0 -4px 0 #
 .cambios li b { flex: none; font-size: 16px; color: #1d7a3a; }
 .cambios li b.baja { color: #a3261a; }
 .terminar-botones.uno { grid-template-columns: 1fr; }
+/* Armar equipos a mano (componentes/ArmarEquipos.jsx): primero quien no tiene equipo, con un botón por equipo; después los equipos */
+.armar-nuevo { display: flex; gap: 12px; margin-top: 18px; }
+.armar-nuevo label { flex: 1; min-width: 0; }
+.armar-nuevo input { font: inherit; font-size: 16px; width: 100%; min-height: 48px; padding: 10px; color: #1a1026; background: #fff; border: 4px solid #3d2014; border-radius: 0; }
+.armar-nuevo input:focus-visible { outline: 4px solid #1f5fb5; }
+.armar-nuevo button { flex: none; padding: 10px 12px; font-size: 11px; }
+.armar li small { display: block; margin-top: 4px; font-size: 10px; color: #7a5a3a; }
+.armar .armar-persona { flex-wrap: wrap; background: #fff6e0; border: 3px dashed #cdbb9b; }
+.armar-opciones { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+.armar-opciones button { min-width: 0; min-height: 40px; padding: 8px 10px; font-size: 10px; color: #fff; text-shadow: 2px 2px 0 #1a1026; background: var(--equipo); box-shadow: 0 5px 0 var(--sombra); }
+.armar-opciones button:hover { background: var(--equipo); filter: brightness(1.15); }
+.armar .armar-equipo { border-left: 12px solid var(--equipo); }
+.armar .armar-equipo b { flex: none; font-size: 16px; }
+.armar .armar-nadie { justify-content: center; color: #7a5a3a; font-size: 12px; }
 .ver-cambios { position: absolute; right: 16px; top: 82px; z-index: 5; padding: 10px 12px; font-size: 11px; }
 
 /* Billar: las bolas de cada equipo (componentes/Bolas.jsx). Las perdidas quedan apagadas y con una cruz roja. */
@@ -190,6 +204,9 @@ button.bola:disabled { cursor: wait; }
     .bola > span { width: 17px; height: 17px; font-size: 7px; }
     .bolas { gap: 5px; }
     .terminar-botones { gap: 12px; }
+    .armar-nuevo { flex-direction: column; }
+    .armar li { padding: 10px 12px; }
+    .armar-opciones button { flex: 1 1 40%; padding: 8px 6px; }
     .terminar-botones button { padding: 14px 6px; font-size: 13px; }
     .oso { --p: 2px; }
 }

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import Oficina from '../componentes/Oficina.jsx'
+import ArmarEquipos from '../componentes/ArmarEquipos.jsx'
 import { cambiarModoBillar, cambiarSobrantes, crearJornada, iniciarJornada, jornadasAbiertas, miParticipante, puedeOrganizar, repartirEquipos, traerSala, usuarioActual } from '../api/api.js'
 import { BOLAS, esBillar, repartoBolas } from '../api/juegos.js'
 import { colorDeEquipo, colores } from '../juego/dibujos/personajes.js'
@@ -81,6 +82,7 @@ function Espera({ id }) {
     const [ocupado, setOcupado] = useState(false)
     const [cuenta, setCuenta] = useState(null)
     const [seVe, setSeVe] = useState(false)
+    const [armando, setArmando] = useState(false)
     const ocupadoRef = useRef(false)
     const turno = useRef(0)
     const estadoAntes = useRef(null)
@@ -185,9 +187,10 @@ function Espera({ id }) {
     else if (jornada.estado === 'finalizada') paso = 'Esta jornada ya terminó.'
     else if (personas.length < 2) paso = 'Esperando jugadores. Se necesitan al menos 2.'
     else if (!organiza) paso = 'Quien organiza reparte los equipos y empieza la partida.'
-    else if (!repartidos) paso = 'Cuando lleguen todos, reparte los equipos.'
-    else if (sinEquipo.length) paso = `${sinEquipo.map((p) => p.nombre).join(', ')} ${sinEquipo.length > 1 ? 'no tienen' : 'no tiene'} equipo. Reparte otra vez.`
-    else if (vacios.length) paso = `${vacios[0].nombre} no tiene jugadores. Reparte otra vez.`
+    else if (!repartidos) paso = 'Cuando lleguen todos, arma los equipos a mano o repártelos al azar.'
+    else if (sinEquipo.length) paso = `${sinEquipo.map((p) => p.nombre).join(', ')} ${sinEquipo.length > 1 ? 'no tienen' : 'no tiene'} equipo. ${sinEquipo.length > 1 ? 'Dales' : 'Dale'} uno con ARMAR EQUIPOS.`
+    else if (vacios.length) paso = `${vacios[0].nombre} no tiene jugadores. Ponle a alguien o reparte al azar.`
+    else if (equipos.length < 2) paso = 'Hacen falta al menos 2 equipos. Crea otro con ARMAR EQUIPOS.'
     else if (!juego) paso = 'Falta elegir el juego.'
 
     async function copiar() {
@@ -237,7 +240,8 @@ function Espera({ id }) {
                             {!usuarioActual() && <Link className="boton suave" to={entrar} state={{ volver: verSala(jornada.id) }}>ENTRAR</Link>}
                             {!miParticipante(personas) && <Link className="boton suave" to={unirme(jornada.codigo_acceso)}>UNIRME</Link>}
                             <Link className="boton suave" to={elegirJuego(jornada.id)}>{!organiza ? 'VOTAR JUEGO' : juego ? 'CAMBIAR JUEGO' : 'ELEGIR JUEGO'}</Link>
-                            {organiza && <button className={listo ? 'suave' : ''} disabled={ocupado || personas.length < 2} onClick={repartir}>{repartidos ? 'REPARTIR OTRA VEZ' : 'REPARTIR EQUIPOS'}</button>}
+                            {organiza && <button className={listo ? 'suave' : ''} disabled={ocupado || personas.length < 2} onClick={repartir}>{repartidos ? 'REPARTIR OTRA VEZ' : 'REPARTIR AL AZAR'}</button>}
+                            {organiza && <button className="suave" disabled={ocupado} onClick={() => setArmando(true)}>ARMAR EQUIPOS</button>}
                             {organiza && billar && (
                                 <button className="suave" disabled={ocupado} onClick={cambiarModo} aria-label={`Modo: ${bola8 ? 'bola 8' : 'todos contra todos'}. Cambiar`}>
                                     {bola8 ? 'MODO: BOLA 8' : 'MODO: TODOS CONTRA TODOS'}
@@ -255,6 +259,7 @@ function Espera({ id }) {
                     )}
                 </div>
             </footer>
+            {armando && abierta && organiza && <ArmarEquipos jornadaId={jornada.id} equipos={equipos} personas={personas} actualizar={cargar} cerrar={() => setArmando(false)} />}
             {cuenta !== null && <div className={cuenta ? 'cuenta' : 'cuenta cierra'} role="alert"><b key={cuenta}>{cuenta || '¡PELEA!'}</b></div>}
         </>
     )
