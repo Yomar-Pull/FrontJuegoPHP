@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import Equipo, { puntosDe } from '../componentes/Equipo.jsx'
-import { esDemo, finalizarJornada, guardarPuntos, traerTodo } from '../api/api.js'
+import { esDemo, finalizarJornada, guardarPuntos, puedeAnotar, traerTodo, usuarioActual } from '../api/api.js'
 import { miRol } from '../api/sesion.js'
 import Terminar from '../componentes/Terminar.jsx'
 import Victoria from '../componentes/Victoria.jsx'
@@ -24,6 +24,8 @@ function Pelea({ id }) {
     const [entrada, setEntrada] = useState(0)
     const [preguntando, setPreguntando] = useState(false)
     const [fin, setFin] = useState(false)
+    // Si el back dice que no puedes anotar (403), se quitan los botones
+    const [sinPermiso, setSinPermiso] = useState(false)
     const guardando = useRef(false)
     const turno = useRef(0)
     const estadoAntes = useRef(null)
@@ -68,6 +70,7 @@ function Pelea({ id }) {
             await guardarPuntos(equipo.id, puntosDe(equipo) + cantidad)
             await cargar()
         } catch (e) {
+            if (e.status === 403) setSinPermiso(true)
             setError(e.message)
         }
         guardando.current = false
@@ -95,11 +98,18 @@ function Pelea({ id }) {
     const primero = equipos.length > 0 && !empate ? equipos.find((e) => puntosDe(e) === maximo) : null
     const ganador = terminada ? primero : null
     const jugando = jornada.estado === 'en_juego'
-    const personas = equipos.flatMap((e) => e.participantes)
-    // Anotan puntos quienes juegan y quien organiza. El resto mira.
-    const rol = miRol(jornada.id, personas)
+    // La demo no trae inscritos: sus personas ya vienen con el rol
+    const inscritos = datos.inscritos ?? equipos.flatMap((e) => e.participantes)
+    const rol = miRol(jornada.id, inscritos)
     const organiza = rol === 'organiza'
-    const anota = rol !== 'mira'
+    // Anotan quien organiza y quien juega con su cuenta y permiso. Quien se unió sin cuenta y los espectadores, miran.
+    const anota = !sinPermiso && puedeAnotar(inscritos)
+    const mira = rol === 'mira'
+    const porQue = mira
+        ? 'No eres parte de esta partida. Ves los puntos en vivo, pero no puedes cambiarlos.'
+        : !usuarioActual()
+            ? 'Te uniste sin cuenta, así que los puntos los anota quien organiza. La próxima vez entra con tu cuenta antes de unirte.'
+            : 'En esta partida los puntos los anota quien organiza. Tú los ves en vivo.'
     // Lo que necesita la escena de Phaser. Ella compara y solo anima lo que cambió
     const partida = {
         entrada,
@@ -133,13 +143,13 @@ function Pelea({ id }) {
             {jugando && !anota && (
                 <nav className="salidas">
                     <Link className="boton" to={verPartidas}>OTRAS PARTIDAS</Link>
-                    <b className="mirando">ESPECTADOR</b>
+                    <b className="mirando">{mira ? 'ESPECTADOR' : 'JUGADOR'}</b>
                 </nav>
             )}
             {jugando && !anota && (
                 <p className="aviso-espectador" role="status">
-                    <b>ENTRASTE COMO ESPECTADOR</b>
-                    No eres parte de esta partida. Ves los puntos en vivo, pero no puedes cambiarlos.
+                    <b>{mira ? 'ENTRASTE COMO ESPECTADOR' : 'JUEGAS, PERO NO ANOTAS'}</b>
+                    {porQue}
                 </p>
             )}
             {terminada && (

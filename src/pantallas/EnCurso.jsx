@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import Cartel from '../componentes/Cartel.jsx'
 import { puntosDe } from '../componentes/Equipo.jsx'
 import FondoCiudad from '../componentes/FondoCiudad.jsx'
-import { marcadorDe, traerEnCurso } from '../api/api.js'
+import { esDemo, marcadorDe, participantesDe, traerEnCurso } from '../api/api.js'
 import { estiloDe } from '../api/juegos.js'
 import { miRol } from '../api/sesion.js'
 import { colorDeEquipo } from '../juego/dibujos/personajes.js'
@@ -22,8 +22,14 @@ export default function EnCurso() {
         async function cargar() {
             try {
                 const lista = await traerEnCurso()
-                // Si falla el marcador de una, las demás se ven igual
-                const completas = await Promise.all(lista.map(async (p) => ({ ...p, equipos: await marcadorDe(p.id).catch(() => null) })))
+                // Si falla el marcador de una, las demás se ven igual. Los inscritos traen el rol de cada persona.
+                const completas = await Promise.all(lista.map(async (p) => {
+                    const [equipos, inscritos] = await Promise.all([
+                        marcadorDe(p.id).catch(() => null),
+                        esDemo ? null : participantesDe(p.id).catch(() => null),
+                    ])
+                    return { ...p, equipos, inscritos }
+                }))
                 if (!vigente) return
                 setPartidas(completas)
                 setError('')
@@ -65,11 +71,11 @@ export default function EnCurso() {
 }
 
 // Una partida: la carta de su juego, el marcador y con qué rol se entra
-function Partida({ id, jornada, juego, equipos }) {
+function Partida({ id, jornada, juego, equipos, inscritos }) {
     const [activa, setActiva] = useState(false)
     const maximo = Math.max(0, ...(equipos ?? []).map(puntosDe))
     const primeros = equipos?.filter((e) => puntosDe(e) === maximo) ?? []
-    const rol = equipos && miRol(id, equipos.flatMap((e) => e.participantes))
+    const rol = equipos && miRol(id, inscritos ?? equipos.flatMap((e) => e.participantes))
 
     return (
         <li>

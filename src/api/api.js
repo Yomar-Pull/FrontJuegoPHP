@@ -17,7 +17,8 @@ async function pedir(ruta, opciones) {
         if (token) borrarCuenta()
         throw new Error(token ? 'Tu sesión terminó. Vuelve a entrar.' : 'Para hacer esto tienes que entrar con tu cuenta.')
     }
-    if (!res.ok) throw new Error(datos.message || 'La API no responde. Revisa que Laravel esté encendido.')
+    // El número sirve para saber, por ejemplo, si el back dijo que no tienes permiso (403)
+    if (!res.ok) throw Object.assign(new Error(datos.message || 'La API no responde. Revisa que Laravel esté encendido.'), { status: res.status })
     // Algunas rutas mandan el dato suelto y otras dentro de { success, message, data }
     return datos.success === true && 'data' in datos ? datos.data : datos
 }
@@ -33,7 +34,7 @@ const demo = {
             nombre: 'Equipo Rojo',
             puntaje: { valor: new URLSearchParams(location.search).has('final') ? 5 : 0 },
             participantes: [
-                { id: 1, user_id: 0, nombre: 'Ana', personaje: otros ? 'lentes' : 'normal' },
+                { id: 1, user_id: 0, nombre: 'Ana', personaje: otros ? 'lentes' : 'normal', pivot: { rol: 'organizador', puede_puntuar: 1 } },
                 { id: 2, nombre: 'Luis', personaje: otros ? 'corona' : 'bandana' },
             ],
         },
@@ -98,9 +99,14 @@ export const miParticipante = (personas) => {
 }
 
 // Solo organiza quien creó la jornada, o un admin. El back lo vuelve a revisar siempre.
+// El rol viene en "pivot" solo en la lista de /jornadas/{id}/participantes, no en la de cada equipo.
 export function puedeOrganizar(personas) {
-    const yo = miParticipante(personas)
-    return Boolean(usuarioActual()?.es_admin) || (Boolean(yo) && (yo.pivot?.rol ?? 'organizador') === 'organizador')
+    return Boolean(usuarioActual()?.es_admin) || miParticipante(personas)?.pivot?.rol === 'organizador'
+}
+
+// Anota puntos quien organiza, o quien juega con su cuenta y tiene permiso (puede_puntuar). El back lo vuelve a revisar.
+export function puedeAnotar(personas) {
+    return puedeOrganizar(personas) || Boolean(Number(miParticipante(personas)?.pivot?.puede_puntuar))
 }
 
 export async function traerTodo(id) {
@@ -113,13 +119,15 @@ export async function traerTodo(id) {
         return { jornada: { id: pasada.id, nombre: 'Viernes de juegos', estado: 'finalizada' }, juego: pasada.juego, equipos: await marcadorDe(pasada.id) }
     }
 
-    const [jornada, equipos] = await Promise.all([
+    // inscritos: las mismas personas, pero con su rol y su permiso para anotar
+    const [jornada, equipos, inscritos] = await Promise.all([
         pedir(`/jornadas/${id}`),
         pedir(`/jornadas/${id}/marcador`),
+        pedir(`/jornadas/${id}/participantes`),
     ])
     const juego = jornada.juego_id ? await pedir(`/juegos/${jornada.juego_id}`) : null
     equipos.sort((a, b) => a.id - b.id)
-    return { jornada, juego, equipos }
+    return { jornada, juego, equipos, inscritos }
 }
 
 export async function guardarPuntos(equipoId, valor) {
