@@ -4,7 +4,8 @@ import { cambiosDePuntos } from '../api/api.js'
 const hora = (texto) => new Date(texto).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })
 
 // La lista de cambios de puntos: quién, a qué equipo y de cuánto a cuánto. Se actualiza mientras está abierta.
-export default function Cambios({ jornadaId, cerrar }) {
+// En billar son las bolas que se perdieron (o se metieron) o volvieron a la mesa. "billar" es el modo: "todos" o "bola8".
+export default function Cambios({ jornadaId, billar, equipos, cerrar }) {
     const ventana = useRef(null)
     const [cambios, setCambios] = useState(null)
     const [error, setError] = useState('')
@@ -19,7 +20,7 @@ export default function Cambios({ jornadaId, cerrar }) {
         let vigente = true
         async function cargar() {
             try {
-                const nuevos = await cambiosDePuntos(jornadaId)
+                const nuevos = await cambiosDePuntos(jornadaId, billar)
                 if (!vigente) return
                 setCambios(nuevos)
                 setError('')
@@ -33,7 +34,7 @@ export default function Cambios({ jornadaId, cerrar }) {
             vigente = false
             clearInterval(reloj)
         }
-    }, [jornadaId])
+    }, [jornadaId, billar])
 
     return (
         <dialog ref={ventana} className="terminar cambios" aria-labelledby="cambios-titulo" onCancel={(e) => { e.preventDefault(); cerrar() }}>
@@ -43,11 +44,11 @@ export default function Cambios({ jornadaId, cerrar }) {
             {cambios?.length > 0 && (
                 <ul>
                     {cambios.map((c) => {
-                        const diferencia = c.despues - c.antes
+                        const diferencia = c.diferencia ?? c.despues - c.antes
                         return (
                             <li key={c.id}>
                                 <span>
-                                    {c.equipo}: de {c.antes} a {c.despues}
+                                    {c.equipo ?? equipos.find((e) => e.id === c.equipoId)?.nombre ?? 'Un equipo'}: {c.texto ?? `de ${c.antes} a ${c.despues}`}
                                     <small>{c.quien} · {hora(c.fecha)}</small>
                                 </span>
                                 <b className={diferencia < 0 ? 'baja' : ''}>{diferencia > 0 ? `+${diferencia}` : diferencia}</b>

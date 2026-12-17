@@ -34,6 +34,22 @@ export function estiloDe(juego) {
     return Object.hasOwn(tipos, tipo) ? tipo : 'otro'
 }
 
+// Billar: cada equipo protege un rango de bolas (campo "modalidad" de la API)
+export const BOLAS = 15
+export const esBillar = (juego) => juego?.modalidad === 'billar'
+
+// Los colores de las bolas: del 1 al 7 lisas, la 8 negra, y del 9 al 15 rayadas con los mismos colores
+const tonos = ['#f5b82e', '#2463c9', '#d5303c', '#7b3fb8', '#f07f1e', '#1d8a4a', '#8a2232']
+export const tonoBola = (numero) => (numero === 8 ? '#1a1026' : tonos[(numero > 8 ? numero - 8 : numero) - 1])
+export const esRayada = (numero) => numero > 8
+
+// Cuántas bolas recibe cada equipo, igual que en el back: las que sobran se excluyen o se dan a los primeros
+export function repartoBolas(equipos, sobrantes) {
+    if (equipos < 1) return []
+    const sobran = BOLAS % equipos
+    return Array.from({ length: equipos }, (_, i) => Math.floor(BOLAS / equipos) + (sobrantes === 'repartir' && i < sobran ? 1 : 0))
+}
+
 // Billar, Arcade y Futbolín no se pueden ocultar
 export const esFijo = (juego) => fijos.includes(estiloDe(juego))
 

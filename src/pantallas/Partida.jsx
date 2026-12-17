@@ -1,18 +1,45 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import Equipo, { puntosDe } from '../componentes/Equipo.jsx'
-import { esDemo, finalizarJornada, guardarPuntos, puedeAnotar, traerTodo, usuarioActual } from '../api/api.js'
+import { esDemo, finalizarJornada, guardarPuntos, marcarBola, puedeAnotar, traerTodo, usuarioActual } from '../api/api.js'
 import { miRol } from '../api/sesion.js'
 import Terminar from '../componentes/Terminar.jsx'
 import Cambios from '../componentes/Cambios.jsx'
 import Permisos from '../componentes/Permisos.jsx'
+import Tronera from '../componentes/Tronera.jsx'
 import Victoria from '../componentes/Victoria.jsx'
-import { escenaDe } from '../api/juegos.js'
+import { esBillar, escenaDe, esRayada, tonoBola } from '../api/juegos.js'
 import { colorDeEquipo } from '../juego/dibujos/personajes.js'
 import { inicio, nuevaPartida, verPartidas } from '../rutas/direcciones.js'
 
 // Phaser pesa bastante, por eso solo se descarga al abrir una partida
 const Lienzo = lazy(() => import('../juego/Lienzo.jsx'))
+
+// Billar: la bola que entró desde la última consulta, con lo que necesita la repetición 3D.
+// En todos contra todos el equipo la pierde; en bola 8 la mete y festeja (y si es la 8, gana).
+function bolaQueEntro(antes, { bolas, equipos, jornada }) {
+    if (!antes || !bolas) return null
+    const nueva = bolas.filter((b) => b.perdida && antes.get(b.id) === false).at(-1)
+    if (!nueva) return null
+    const bola8 = jornada.modo_billar === 'bola8'
+    const turno = equipos.findIndex((e) => e.id === nueva.equipo_id)
+    const equipo = equipos[turno]
+    const nombre = equipo?.nombre ?? ''
+    const quedan = bolas.filter((b) => b.equipo_id === nueva.equipo_id && !b.perdida).length
+    let texto = quedan ? `${nombre} pierde una bola` : `¡${nombre} ELIMINADO!`
+    if (bola8) texto = nueva.numero === 8 ? `¡GANA ${nombre}!` : quedan ? `${nombre} mete una` : `${nombre} va por la 8`
+    const datosBola = (b) => ({ numero: b.numero, tono: tonoBola(b.numero), rayada: esRayada(b.numero) })
+    return {
+        ...datosBola(nueva),
+        titulo: bola8 && nueva.numero === 8 ? '¡LA 8!' : `¡BOLA ${nueva.numero}!`,
+        texto,
+        festejan: bola8,
+        nombre,
+        equipo: colorDeEquipo(nombre, Math.max(0, turno)),
+        osos: (equipo?.participantes ?? []).map((p) => p.personaje),
+        mesa: bolas.filter((b) => !b.perdida).map(datosBola),
+    }
+}
 
 export default function Partida() {
     const { id } = useParams()
@@ -30,9 +57,14 @@ function Pelea({ id }) {
     const [fin, setFin] = useState(false)
     // Si el back dice que no puedes anotar (403), se quitan los botones
     const [sinPermiso, setSinPermiso] = useState(false)
+    // Billar: la bola que acaba de entrar, mientras dura su repetición
+    const [tiro, setTiro] = useState(null)
     const guardando = useRef(false)
     const turno = useRef(0)
     const estadoAntes = useRef(null)
+    const bolasAntes = useRef(null)
+    const ultimos = useRef(null)
+    const terminarTiro = useCallback(() => setTiro(null), [])
 
     const cargar = useCallback(async () => {
         const mio = ++turno.current
@@ -43,6 +75,15 @@ function Pelea({ id }) {
             // Si alguien termina la partida, se ve el ¡FIN! en todas las pantallas
             if (estadoAntes.current === 'en_juego' && nuevos.jornada.estado === 'finalizada') setFin(true)
             estadoAntes.current = nuevos.jornada.estado
+            // Todos ven la repetición, no solo quien marcó la bola. Sin animaciones, solo baja el marcador.
+            // Mientras dura, la pelea de atrás sigue con los puntos de antes: el golpe y el festejo se ven al cerrarla
+            const entro = bolaQueEntro(bolasAntes.current, nuevos)
+            const previos = ultimos.current
+            ultimos.current = nuevos
+            if (entro && previos && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                setTiro({ ...entro, puntos: new Map(previos.equipos.map((e) => [e.id, puntosDe(e)])), estado: previos.jornada.estado })
+            }
+            if (nuevos.bolas) bolasAntes.current = new Map(nuevos.bolas.map((b) => [b.id, b.perdida]))
             setDatos(nuevos)
             setError('')
         } catch (e) {
@@ -59,19 +100,26 @@ function Pelea({ id }) {
         return () => clearInterval(reloj)
     }, [cargar])
 
-    // El ¡FIN! se quita cuando la celebración ya tapó la pantalla
+    // Billar: el 3D de la repetición se descarga antes, para que no tarde la primera vez
+    const conBolas = Boolean(datos?.bolas)
     useEffect(() => {
-        if (!fin) return
+        if (conBolas) import('../tres/Lienzo3D.jsx')
+    }, [conBolas])
+
+    // El ¡FIN! se quita cuando la celebración ya tapó la pantalla. Si la 8 cerró la partida, espera a su repetición.
+    useEffect(() => {
+        if (!fin || tiro) return
         const reloj = setTimeout(() => setFin(false), 2800)
         return () => clearTimeout(reloj)
-    }, [fin])
+    }, [fin, tiro])
 
-    async function cambiar(equipo, cantidad) {
+    // Guarda algo en la API y vuelve a cargar. Mientras tanto no se consulta sola.
+    async function guardar(accion) {
         guardando.current = true
         turno.current++
         setOcupado(true)
         try {
-            await guardarPuntos(equipo.id, puntosDe(equipo) + cantidad)
+            await accion()
             await cargar()
         } catch (e) {
             if (e.status === 403) setSinPermiso(true)
@@ -80,6 +128,8 @@ function Pelea({ id }) {
         guardando.current = false
         setOcupado(false)
     }
+    const cambiar = (equipo, cantidad) => guardar(() => guardarPuntos(equipo.id, puntosDe(equipo) + cantidad))
+    const marcar = (bola, perdida, equipoId) => guardar(() => marcarBola(bola, perdida, equipoId))
 
     async function terminar() {
         guardando.current = true
@@ -102,6 +152,11 @@ function Pelea({ id }) {
     const primero = equipos.length > 0 && !empate ? equipos.find((e) => puntosDe(e) === maximo) : null
     const ganador = terminada ? primero : null
     const jugando = jornada.estado === 'en_juego'
+    // En billar el puntaje son las bolas que le quedan a cada equipo (todos contra todos) o las que metió (bola 8)
+    const billar = esBillar(juego) && Boolean(datos.bolas)
+    const modoBillar = jornada.modo_billar ?? 'todos'
+    // En bola 8 la 8 es de los dos equipos: cada uno la ve al final de sus bolas
+    const bolasDe = (equipo) => datos.bolas.filter((b) => b.equipo_id === equipo.id || (modoBillar === 'bola8' && b.numero === 8))
     // La demo no trae inscritos: sus personas ya vienen con el rol
     const inscritos = datos.inscritos ?? equipos.flatMap((e) => e.participantes)
     const rol = miRol(jornada.id, inscritos)
@@ -118,12 +173,14 @@ function Pelea({ id }) {
     const partida = {
         entrada,
         escena: escenaDe(juego),
+        // Billar, todos contra todos: cuando un equipo pierde una bola, los demás festejan
+        rivalesFestejan: billar && modoBillar === 'todos',
         equipos: equipos.map((equipo, i) => ({
             id: equipo.id,
             nombre: equipo.nombre,
             color: colorDeEquipo(equipo.nombre, i),
-            puntos: puntosDe(equipo),
-            final: !terminada ? null : puntosDe(equipo) === maximo ? 'celebra' : 'mareo',
+            puntos: tiro?.puntos.get(equipo.id) ?? puntosDe(equipo),
+            final: !terminada || tiro?.estado === 'en_juego' ? null : puntosDe(equipo) === maximo ? 'celebra' : 'mareo',
             participantes: equipo.participantes,
         })),
     }
@@ -133,7 +190,20 @@ function Pelea({ id }) {
             <Suspense fallback={null}><Lienzo escena="Pelea" datos={partida} /></Suspense>
             <div className={equipos.length === 2 ? 'mandos dos' : 'mandos'}>
                 {equipos.map((equipo) => (
-                    <Equipo key={equipo.id} equipo={equipo} gana={puntosDe(equipo) === maximo && !empate} terminada={terminada} empate={empate} ocupado={ocupado} anota={anota} cambiar={cambiar} />
+                    <Equipo
+                        key={equipo.id}
+                        equipo={equipo}
+                        gana={puntosDe(equipo) === maximo && !empate}
+                        terminada={terminada}
+                        empate={empate}
+                        ocupado={ocupado}
+                        anota={anota}
+                        cambiar={cambiar}
+                        bolas={billar ? bolasDe(equipo) : null}
+                        modo={modoBillar}
+                        corrige={organiza}
+                        marcar={marcar}
+                    />
                 ))}
                 {equipos.length === 0 && <p className="vacio">Esta jornada no tiene equipos</p>}
             </div>
@@ -165,10 +235,11 @@ function Pelea({ id }) {
                 </nav>
             )}
             {jugando && preguntando && <Terminar equipos={equipos} ganador={primero} terminar={terminar} cerrar={() => setPreguntando(false)} />}
-            {jugando && viendoCambios && <Cambios jornadaId={jornada.id} cerrar={() => setViendoCambios(false)} />}
+            {jugando && viendoCambios && <Cambios jornadaId={jornada.id} billar={billar ? modoBillar : null} equipos={equipos} cerrar={() => setViendoCambios(false)} />}
             {jugando && organiza && viendoPermisos && <Permisos jornadaId={jornada.id} inscritos={inscritos} actualizar={cargar} cerrar={() => setViendoPermisos(false)} />}
-            {fin && <p className="fin" role="status">¡FIN!</p>}
-            {terminada && equipos.length > 0 && <Victoria equipos={equipos} ganador={ganador} juego={juego} numero={jornada.id} />}
+            {tiro && <Tronera key={`${tiro.numero}-${tiro.nombre}`} tiro={tiro} terminar={terminarTiro} />}
+            {fin && !tiro && <p className="fin" role="status">¡FIN!</p>}
+            {terminada && !tiro && equipos.length > 0 && <Victoria equipos={equipos} ganador={ganador} juego={juego} numero={jornada.id} />}
         </main>
     )
 }

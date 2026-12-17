@@ -3,9 +3,10 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { RenderPixelatedPass } from 'three/examples/jsm/postprocessing/RenderPixelatedPass.js'
 import { crearSalaJuegos } from './salaJuegos.js'
+import { crearTronera } from './tronera.js'
 import { crearVictoria } from './victoria.js'
 
-const mundos = { sala: crearSalaJuegos, victoria: crearVictoria }
+const mundos = { sala: crearSalaJuegos, victoria: crearVictoria, tronera: crearTronera }
 const ANGULO = 30
 const ABERTURA = 2 * Math.tan((ANGULO * Math.PI) / 360)
 
@@ -28,7 +29,7 @@ export function crearMundo(caja, nombre, hueco, alListo) {
     compositor.addPass(pixeles)
     compositor.addPass(new OutputPass())
 
-    const desde = new Vector3(...mundo.desde).normalize()
+    const desde = new Vector3(...(mundo.desde ?? [0, 0, 1])).normalize()
     const centro = new Vector3()
     const punto = new Vector3()
     let conDatos = false
@@ -76,6 +77,9 @@ export function crearMundo(caja, nombre, hueco, alListo) {
         camara.lookAt(centro)
     }
 
+    // Qué tan lejos va la cámara para que un pedazo de "ancho" por "alto" quepa en el hueco
+    const cabe = (ancho, alto) => (caja.clientHeight * Math.max(ancho / libre.ancho, alto / libre.alto)) / (2 * Math.tan((camara.fov * Math.PI) / 360))
+
     // Los nombres van en la página, encima del dibujo, para que se lean bien
     function nombrar() {
         if (!mundo.letreros?.length) return
@@ -103,7 +107,16 @@ export function crearMundo(caja, nombre, hueco, alListo) {
         antes = ms
         segundos += paso
         mundo.mover(segundos)
-        enfocar(quieto ? 1 : 1 - Math.exp(-paso * 4.5))
+        // Un mundo con "filmar" mueve la cámara él mismo, con cortes, mientras devuelva true.
+        // Si no, la cámara vuelve a la de siempre y se acerca de a poco.
+        if (quieto || !mundo.filmar?.(camara, segundos, cabe)) {
+            if (camara.fov !== ANGULO || camara.near !== 1) {
+                camara.fov = ANGULO
+                camara.near = 1
+                camara.updateProjectionMatrix()
+            }
+            enfocar(quieto ? 1 : 1 - Math.exp(-paso * 4.5))
+        }
         compositor.render()
         nombrar()
         alListo?.()

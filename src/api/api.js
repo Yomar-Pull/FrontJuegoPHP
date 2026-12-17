@@ -1,5 +1,5 @@
 import { borrarCuenta, guardarCuenta, leerCuenta } from './cuenta.js'
-import { ordenar } from './juegos.js'
+import { esBillar, ordenar, repartoBolas } from './juegos.js'
 
 async function pedir(ruta, opciones) {
     const token = leerCuenta()?.token
@@ -26,8 +26,8 @@ async function pedir(ruta, opciones) {
 // ?demo&otros cambia los osos de la demo
 const otros = new URLSearchParams(location.search).has('otros')
 const demo = {
-    jornada: { id: 0, nombre: 'Jornada demo', estado: new URLSearchParams(location.search).has('final') ? 'finalizada' : 'en_juego', juego_id: 1 },
-    juego: { nombre: new URLSearchParams(location.search).get('juego') ?? 'Futbolín' },
+    jornada: { id: 0, nombre: 'Jornada demo', estado: new URLSearchParams(location.search).has('final') ? 'finalizada' : 'en_juego', juego_id: 1, modo_billar: new URLSearchParams(location.search).get('modo') === 'bola8' ? 'bola8' : 'todos' },
+    juego: { nombre: new URLSearchParams(location.search).get('juego') ?? 'Futbolín', modalidad: new URLSearchParams(location.search).get('juego') === 'Billar' ? 'billar' : 'puntos' },
     equipos: [
         {
             id: 1,
@@ -49,6 +49,18 @@ const demo = {
         },
     ],
 }
+
+// ?demo&juego=Billar: las bolas de la demo. Todos contra todos: 8 para el Rojo y 7 para el Azul.
+// Con &modo=bola8: lisas para el Rojo, rayadas para el Azul y la 8 de nadie.
+const bola8Demo = demo.jornada.modo_billar === 'bola8'
+const grupos = bola8Demo ? [[1, 2, 3, 4, 5, 6, 7], [9, 10, 11, 12, 13, 14, 15]] : repartoBolas(2, 'repartir').map((cuantas, i) => Array.from({ length: cuantas }, (_, n) => i * 8 + n + 1))
+const bolasDemo = !esBillar(demo.juego) ? null : [
+    ...grupos.flatMap((numeros, i) => numeros.map((numero) => ({ id: 900 + numero, equipo_id: demo.equipos[i].id, numero, perdida: false, historial: [] }))),
+    ...(bola8Demo ? [{ id: 908, equipo_id: null, numero: 8, perdida: false, historial: [] }] : []),
+].sort((a, b) => a.numero - b.numero)
+// Igual que Bola::recontar en el back: bolas que quedan (todos) o metidas (bola 8)
+const recontarDemo = () => demo.equipos.forEach((e) => { e.puntaje.valor = bolasDemo.filter((b) => b.equipo_id === e.id && b.perdida === bola8Demo).length })
+if (bolasDemo) recontarDemo()
 
 // Otras partidas de la demo, para mirarlas como espectador
 const vivasDemo = [
@@ -115,7 +127,7 @@ export async function traerTodo(id) {
         if (viva) return viva
         // Las partidas del historial ya terminaron. Cualquier otra es la de Ana
         const pasada = historialDemo.find((p) => p.id === Number(id))
-        if (!pasada) return structuredClone(demo)
+        if (!pasada) return structuredClone({ ...demo, ...(bolasDemo && { bolas: bolasDemo }) })
         return { jornada: { id: pasada.id, nombre: 'Viernes de juegos', estado: 'finalizada' }, juego: pasada.juego, equipos: await marcadorDe(pasada.id) }
     }
 
@@ -126,8 +138,10 @@ export async function traerTodo(id) {
         pedir(`/jornadas/${id}/participantes`),
     ])
     const juego = jornada.juego_id ? await pedir(`/juegos/${jornada.juego_id}`) : null
+    // En billar, también las bolas de cada equipo
+    const bolas = esBillar(juego) ? await pedir(`/jornadas/${id}/bolas`) : null
     equipos.sort((a, b) => a.id - b.id)
-    return { jornada, juego, equipos, inscritos }
+    return { jornada, juego, equipos, inscritos, bolas }
 }
 
 // En la demo, cada cambio de Ana queda anotado aquí
@@ -159,8 +173,58 @@ export async function cambiarPermiso(jornadaId, participanteId, puede) {
     })
 }
 
-// Quién cambió cada punto y de cuánto a cuánto, del más nuevo al más antiguo
-export async function cambiosDePuntos(jornadaId) {
+// Billar: marca una bola como perdida o, si organizas, la devuelve a la mesa
+// En bola 8, "equipoId" dice qué equipo metió la 8 (el back revisa que ya metió todas las suyas)
+export async function marcarBola(bola, perdida, equipoId) {
+    if (esDemo) {
+        const marcada = bolasDemo.find((b) => b.id === bola.id)
+        marcada.perdida = perdida
+        if (bola8Demo && marcada.numero === 8) marcada.equipo_id = perdida ? equipoId : null
+        marcada.historial.unshift({ id: Date.now(), perdida, user: { username: 'Ana' }, created_at: new Date().toISOString() })
+        recontarDemo()
+        if (bola8Demo && marcada.numero === 8 && perdida) demo.jornada.estado = 'finalizada'
+        return
+    }
+    await pedir(`/bolas/${bola.id}`, { method: 'PATCH', body: JSON.stringify({ perdida, ...(equipoId && { equipo_id: equipoId }) }) })
+}
+
+// Billar: "todos" (cada equipo protege sus bolas) o "bola8" (lisas contra rayadas y la 8 al final)
+export async function cambiarModoBillar(jornadaId, modo) {
+    if (esDemo) {
+        salaDemo.jornada.modo_billar = modo
+        return
+    }
+    await pedir(`/jornadas/${jornadaId}/modo-billar`, { method: 'PATCH', body: JSON.stringify({ modo_billar: modo }) })
+}
+
+// Billar: qué pasa con las bolas que no se reparten parejo ('excluir' o 'repartir')
+export async function cambiarSobrantes(jornadaId, bolasSobrantes) {
+    if (esDemo) {
+        salaDemo.jornada.bolas_sobrantes = bolasSobrantes
+        return
+    }
+    await pedir(`/jornadas/${jornadaId}/bolas-sobrantes`, { method: 'PATCH', body: JSON.stringify({ bolas_sobrantes: bolasSobrantes }) })
+}
+
+// En billar los cambios son las bolas: "bola 7 perdida" (o "metida", en bola 8) o "bola 7 vuelve a la mesa"
+async function cambiosDeBolas(jornadaId, modo) {
+    const bola8 = modo === 'bola8'
+    const bolas = esDemo ? structuredClone(bolasDemo ?? []) : await pedir(`/jornadas/${jornadaId}/bolas`)
+    return bolas
+        .flatMap((bola) => bola.historial.map((h) => ({
+            id: h.id,
+            quien: h.user?.username ?? 'Alguien',
+            equipoId: bola.equipo_id,
+            texto: `bola ${bola.numero} ${!h.perdida ? 'vuelve a la mesa' : bola8 ? 'metida' : 'perdida'}`,
+            diferencia: h.perdida === bola8 ? 1 : -1,
+            fecha: h.created_at,
+        })))
+        .sort((a, b) => b.id - a.id)
+}
+
+// Quién cambió cada punto y de cuánto a cuánto, del más nuevo al más antiguo. "billar" es el modo, o nada.
+export async function cambiosDePuntos(jornadaId, billar) {
+    if (billar) return cambiosDeBolas(jornadaId, billar)
     if (esDemo) return Number(jornadaId) === demo.jornada.id ? structuredClone(cambiosDemo) : []
     const cambios = await pedir(`/jornadas/${jornadaId}/historial-puntajes`)
     return cambios.map((c) => ({
@@ -343,8 +407,8 @@ export async function cambiarDisponible(id) {
 
 // Sala de espera
 const salaDemo = {
-    jornada: { id: 0, nombre: 'Jornada demo', estado: 'creada', juego_id: 3, codigo_acceso: 'DEMO42' },
-    juego: { id: 3, nombre: 'Futbolín' },
+    jornada: { id: 0, nombre: 'Jornada demo', estado: 'creada', juego_id: 3, codigo_acceso: 'DEMO42', bolas_sobrantes: 'excluir', modo_billar: demo.jornada.modo_billar },
+    juego: { id: 3, ...demo.juego },
     personas: [],
     equipos: [],
 }

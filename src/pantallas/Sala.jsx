@@ -1,7 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import Oficina from '../componentes/Oficina.jsx'
-import { crearJornada, iniciarJornada, jornadasAbiertas, miParticipante, puedeOrganizar, repartirEquipos, traerSala, usuarioActual } from '../api/api.js'
+import { cambiarModoBillar, cambiarSobrantes, crearJornada, iniciarJornada, jornadasAbiertas, miParticipante, puedeOrganizar, repartirEquipos, traerSala, usuarioActual } from '../api/api.js'
+import { BOLAS, esBillar, repartoBolas } from '../api/juegos.js'
 import { colorDeEquipo, colores } from '../juego/dibujos/personajes.js'
 import { elegirJuego, entrar, inicio, nuevaPartida, unirme, verPartida, verSala } from '../rutas/direcciones.js'
 
@@ -142,7 +143,10 @@ function Espera({ id }) {
     const sinEquipo = personas.filter((p) => !conEquipo.has(p.id))
     const repartidos = conEquipo.size > 0
     const vacios = equipos.filter((e) => e.participantes.length === 0)
-    const listo = abierta && personas.length > 1 && equipos.length > 1 && sinEquipo.length === 0 && vacios.length === 0 && Boolean(juego)
+    // Billar: "todos" (todos contra todos) o "bola8" (lisas contra rayadas, solo entre 2 equipos)
+    const bola8 = esBillar(juego) && jornada.modo_billar === 'bola8'
+    const equiposBien = esBillar(juego) ? equipos.length <= (bola8 ? 2 : BOLAS) : true
+    const listo = abierta && personas.length > 1 && equipos.length > 1 && sinEquipo.length === 0 && vacios.length === 0 && Boolean(juego) && equiposBien
 
     // Dónde va cada grupo de osos. Los equipos se sientan a los dos lados de la mesa
     const grupos = equipos.flatMap((equipo, i) => (equipo.participantes.length
@@ -158,6 +162,23 @@ function Espera({ id }) {
             if (gente.length) grupos.push({ ...sueltos, lado, personas: gente })
         })
     }
+
+    // Billar: cuántas bolas recibe cada equipo y qué pasa con las que sobran
+    const billar = esBillar(juego)
+    const sobrantes = jornada.bolas_sobrantes ?? 'excluir'
+    const reparto = repartoBolas(equipos.length, sobrantes)
+    const sobran = equipos.length > 1 ? BOLAS % equipos.length : 0
+    let bolasTexto = 'En billar cada equipo protege sus bolas.'
+    if (equipos.length > BOLAS) bolasTexto = `En billar se juega con 2 a ${BOLAS} equipos.`
+    else if (equipos.length > 1 && !sobran) bolasTexto = `Billar: ${reparto[0]} bolas por equipo.`
+    else if (sobran && sobrantes === 'repartir') bolasTexto = `Billar: ${reparto.join(', ')} bolas. Las ${sobran} que sobran se reparten.`
+    else if (sobran) bolasTexto = `Billar: ${reparto[0]} bolas por equipo. ${sobran === 1 ? 'La bola 15 no se usa' : `Las ${sobran} últimas no se usan`}.`
+    if (bola8) {
+        const [lisas, rayadas] = equipos.map((e) => e.nombre)
+        bolasTexto = equipos.length === 2 ? `Bola 8: ${lisas} lisas (1 a 7), ${rayadas} rayadas (9 a 15). La 8 va al final: quien la mete gana.` : 'Bola 8 se juega entre 2 equipos.'
+    }
+    const cambiarSobran = () => hacer(() => cambiarSobrantes(jornada.id, sobrantes === 'repartir' ? 'excluir' : 'repartir'))
+    const cambiarModo = () => hacer(() => cambiarModoBillar(jornada.id, bola8 ? 'todos' : 'bola8'))
 
     let paso = '¡Todo listo! Ya pueden iniciar.'
     if (jornada.estado === 'en_juego') paso = 'La partida ya empezó.'
@@ -207,6 +228,7 @@ function Espera({ id }) {
                 <p>
                     <b>{personas.length} {personas.length === 1 ? 'jugador' : 'jugadores'} · {juego ? juego.nombre : 'Sin juego'}</b>
                     <span role="status">{paso}</span>
+                    {billar && abierta && <span>{bolasTexto}</span>}
                     {error && <span className="error" role="alert">{error}</span>}
                 </p>
                 <div className="datos">
@@ -216,6 +238,16 @@ function Espera({ id }) {
                             {!miParticipante(personas) && <Link className="boton suave" to={unirme(jornada.codigo_acceso)}>UNIRME</Link>}
                             <Link className="boton suave" to={elegirJuego(jornada.id)}>{!organiza ? 'VOTAR JUEGO' : juego ? 'CAMBIAR JUEGO' : 'ELEGIR JUEGO'}</Link>
                             {organiza && <button className={listo ? 'suave' : ''} disabled={ocupado || personas.length < 2} onClick={repartir}>{repartidos ? 'REPARTIR OTRA VEZ' : 'REPARTIR EQUIPOS'}</button>}
+                            {organiza && billar && (
+                                <button className="suave" disabled={ocupado} onClick={cambiarModo} aria-label={`Modo: ${bola8 ? 'bola 8' : 'todos contra todos'}. Cambiar`}>
+                                    {bola8 ? 'MODO: BOLA 8' : 'MODO: TODOS CONTRA TODOS'}
+                                </button>
+                            )}
+                            {organiza && billar && !bola8 && sobran > 0 && (
+                                <button className="suave" disabled={ocupado} onClick={cambiarSobran} aria-label={`Las bolas que sobran ${sobrantes === 'repartir' ? 'se reparten' : 'no se usan'}. Cambiar`}>
+                                    {sobrantes === 'repartir' ? 'SOBRAN: REPARTIR' : 'SOBRAN: NO USAR'}
+                                </button>
+                            )}
                             {organiza && <button disabled={ocupado || !listo} onClick={iniciar}>INICIAR</button>}
                         </>
                     ) : (

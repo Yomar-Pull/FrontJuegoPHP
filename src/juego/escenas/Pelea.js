@@ -208,7 +208,12 @@ export default class Pelea extends EscenaViva {
     anotar(i, puntos, diferencia) {
         const lado = this.lados[i]
         lado.marcador.cambiar(puntos, diferencia)
-        if (diferencia < 0) return this.bailar(i, 'dano guardia')
+        if (diferencia < 0) {
+            this.bailar(i, 'dano guardia')
+            // Billar, todos contra todos: perder una bola es bueno para los demás
+            if (this.datos.rivalesFestejan) this.lados.forEach((rival, n) => n !== i && rival.osos.length && this.bailar(n, 'salto celebra guardia'))
+            return
+        }
 
         this.bailar(i, 'golpe salto celebra guardia')
         if (this.quieto) return
