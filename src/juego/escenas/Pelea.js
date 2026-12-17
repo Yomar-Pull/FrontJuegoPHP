@@ -7,6 +7,8 @@ import { letrero, texto } from '../objetos/textos.js'
 import EscenaViva from './EscenaViva.js'
 
 const AMARILLO = 0xffd23f
+// En el celular con 3 o más equipos, el título va en una línea arriba y las franjas empiezan debajo (.muchos en estilos.css)
+const ARRIBA = 44
 const numero = (hex) => parseInt(hex.slice(1), 16)
 
 // Si esto cambia hay que armar la escena otra vez. Los puntos no cuentan.
@@ -61,10 +63,13 @@ export default class Pelea extends EscenaViva {
         const { ancho, alto, movil } = this
         if (!this.dos) {
             const total = this.datos.equipos.length
-            const [w, h] = movil ? [ancho, alto / total] : [ancho / total, alto]
             const fondo = this.add.graphics()
             fondo.fillGradientStyle(numero(equipo.color.fondo), numero(equipo.color.fondo), numero(equipo.color.b), numero(equipo.color.b), 1)
-            fondo.fillRect(movil ? 0 : w * i, movil ? h * i : 0, w, h)
+            if (movil) {
+                // La primera franja también pinta detrás del título
+                const h = (alto - ARRIBA) / total
+                fondo.fillRect(0, i ? ARRIBA + h * i : 0, ancho, h + (i ? 0 : ARRIBA))
+            } else fondo.fillRect((ancho / total) * i, 0, ancho / total, alto)
             this.lados.push({ fondo })
             return
         }
@@ -104,13 +109,13 @@ export default class Pelea extends EscenaViva {
     zona(i) {
         const { ancho, alto, movil, dos } = this
         const total = this.datos.equipos.length
+        if (movil && dos) {
+            const h = alto / 2
+            return { x0: 12, x1: ancho - 12, y0: h * i + (i === 0 ? 74 : 62), y1: h * (i + 1) - (i === 0 ? 62 : 18) }
+        }
         if (movil) {
-            const h = alto / total
-            return {
-                x0: 12, x1: ancho - 12,
-                y0: h * i + (i === 0 ? 74 : dos ? 62 : 18),
-                y1: h * (i + 1) - (dos && i === 0 ? 62 : 18),
-            }
+            const h = (alto - ARRIBA) / total
+            return { x0: 12, x1: ancho - 12, y0: ARRIBA + h * i + 18, y1: ARRIBA + h * (i + 1) - 18 }
         }
         const w = ancho / total
         return {

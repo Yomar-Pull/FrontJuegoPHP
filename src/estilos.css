@@ -139,6 +139,12 @@ button.bola:disabled { cursor: wait; }
 .vacio { background: #1a1026; padding: 14px; }
 .aviso { position: absolute; left: 0; right: 0; bottom: 100px; z-index: 5; text-align: center; font-size: 16px; line-height: 1.6; pointer-events: none; text-shadow: 3px 3px 0 #1a1026; }
 .repetir { position: absolute; right: 16px; top: 16px; z-index: 5; min-width: 48px; padding: 10px; font-family: monospace; font-size: 22px; }
+/* Los botones de la partida (CAMBIOS, PERMISOS, TERMINAR...). En la compu van sueltos, cada uno en su lugar;
+   con 3 o más equipos (.muchos), en una fila arriba, para no tapar los nombres. En el celular van en el menú ☰. */
+.menu-acciones { display: none; }
+.acciones { display: contents; }
+.muchos .acciones { position: absolute; left: 16px; top: 16px; z-index: 5; display: flex; gap: 12px; }
+.muchos .acciones > button, .muchos .acciones .salidas { position: static; }
 
 .vacio { margin: auto; text-align: center; font-size: 14px; line-height: 1.8; }
 
@@ -159,12 +165,21 @@ button.bola:disabled { cursor: wait; }
     /* En una línea: si se parte, tapa el nombre del equipo */
     .pantalla > h1 { top: 14px; left: 68px; right: 68px; padding: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     .pantalla > h1 small { overflow: hidden; text-overflow: ellipsis; }
-    .acabar { top: 50%; left: 12px; transform: translateY(-50%); }
-    .acabar:active { transform: translateY(calc(-50% + 6px)); }
-    .ver-permisos { top: 50%; left: auto; right: 12px; transform: translateY(-50%); }
-    .ver-permisos:active { transform: translateY(calc(-50% + 6px)); }
-    .salidas { top: 50%; left: 12px; right: 12px; justify-content: space-between; transform: translateY(-50%); pointer-events: none; }
-    .salidas .boton { width: 118px; padding: 10px 4px; pointer-events: auto; }
+    /* Los botones de la partida van en el menú ☰, así no tapan los nombres ni los botones de los equipos */
+    .menu-acciones { display: block; position: absolute; left: 12px; top: 16px; z-index: 7; min-width: 48px; padding: 10px; font-family: monospace; font-size: 22px; }
+    .menu-acciones[aria-expanded='true'] { background: #fff6e0; }
+    .acciones, .muchos .acciones { display: none; }
+    .acciones.abierto, .muchos .acciones.abierto { position: absolute; left: 12px; top: 76px; z-index: 7; width: min(240px, calc(100% - 24px)); display: flex; flex-direction: column; gap: 12px; padding: 14px; background: #1a1026; border: 4px solid #fff6e0; box-shadow: 6px 6px 0 rgb(21 10 36 / .6); }
+    .acciones > button, .acciones > button:active, .acciones .salidas { position: static; transform: none; }
+    .acciones .salidas { flex-direction: column; gap: 12px; }
+    .acciones .mirando { text-align: center; }
+    /* 3 o más equipos: el título en una línea y las franjas debajo (ARRIBA en juego/escenas/Pelea.js) */
+    .muchos .mandos { top: 44px; }
+    .muchos > h1 { top: 12px; line-height: 1.3; }
+    .muchos > h1 small { display: inline; margin: 0 0 0 .6em; font-size: 10px; }
+    .muchos .repetir, .muchos .menu-acciones { top: 4px; min-width: 40px; min-height: 40px; padding: 6px; font-size: 18px; box-shadow: 0 4px 0 #a86a08; }
+    .muchos .repetir { right: 12px; }
+    .muchos .acciones.abierto { top: 54px; }
     .gana-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .gana-botones > .pruebas { grid-column: 1 / -1; padding: 0; }
     .pruebas { gap: 6px; }

@@ -54,6 +54,8 @@ function Pelea({ id }) {
     const [preguntando, setPreguntando] = useState(false)
     const [viendoCambios, setViendoCambios] = useState(false)
     const [viendoPermisos, setViendoPermisos] = useState(false)
+    // En el celular, los botones van juntos en un menú (☰)
+    const [menu, setMenu] = useState(false)
     const [fin, setFin] = useState(false)
     // Si el back dice que no puedes anotar (403), se quitan los botones
     const [sinPermiso, setSinPermiso] = useState(false)
@@ -186,7 +188,7 @@ function Pelea({ id }) {
     }
 
     return (
-        <main className="pantalla">
+        <main className={equipos.length === 2 ? 'pantalla' : 'pantalla muchos'}>
             <Suspense fallback={null}><Lienzo escena="Pelea" datos={partida} /></Suspense>
             <div className={equipos.length === 2 ? 'mandos dos' : 'mandos'}>
                 {equipos.map((equipo) => (
@@ -213,26 +215,30 @@ function Pelea({ id }) {
             </h1>
             <p className="aviso" role="status">{error}</p>
             <button className="repetir" onClick={() => { setFin(false); setEntrada(entrada + 1) }} aria-label="Repetir entrada" title="Repetir entrada">↻</button>
-            {jugando && <button className="ver-cambios" onClick={() => setViendoCambios(true)}>CAMBIOS</button>}
-            {jugando && organiza && <button className="ver-permisos" onClick={() => setViendoPermisos(true)}>PERMISOS</button>}
-            {jugando && organiza && <button className="acabar" disabled={ocupado || !(maximo > 0)} title={maximo > 0 ? undefined : 'Todavía no hay puntos'} onClick={() => setPreguntando(true)}>TERMINAR</button>}
-            {jugando && !anota && (
-                <nav className="salidas">
-                    <Link className="boton" to={verPartidas}>OTRAS PARTIDAS</Link>
-                    <b className="mirando">{mira ? 'ESPECTADOR' : 'JUGADOR'}</b>
-                </nav>
-            )}
+            <button className="menu-acciones" aria-label="Menú" aria-expanded={menu} aria-controls="acciones" onClick={() => setMenu(!menu)}>☰</button>
+            {/* Al tocar cualquier botón de adentro, el menú se cierra */}
+            <div id="acciones" className={menu ? 'acciones abierto' : 'acciones'} onClick={() => setMenu(false)}>
+                {jugando && <button className="ver-cambios" onClick={() => setViendoCambios(true)}>CAMBIOS</button>}
+                {jugando && organiza && <button className="ver-permisos" onClick={() => setViendoPermisos(true)}>PERMISOS</button>}
+                {jugando && organiza && <button className="acabar" disabled={ocupado || !(maximo > 0)} title={maximo > 0 ? undefined : 'Todavía no hay puntos'} onClick={() => setPreguntando(true)}>TERMINAR</button>}
+                {jugando && !anota && (
+                    <nav className="salidas">
+                        <Link className="boton" to={verPartidas}>OTRAS PARTIDAS</Link>
+                        <b className="mirando">{mira ? 'ESPECTADOR' : 'JUGADOR'}</b>
+                    </nav>
+                )}
+                {terminada && (
+                    <nav className="salidas">
+                        <Link className="boton" to={nuevaPartida}>OTRA PARTIDA</Link>
+                        <Link className="boton" to={inicio}>INICIO</Link>
+                    </nav>
+                )}
+            </div>
             {jugando && !anota && (
                 <p className="aviso-espectador" role="status">
                     <b>{mira ? 'ENTRASTE COMO ESPECTADOR' : 'JUEGAS, PERO NO ANOTAS'}</b>
                     {porQue}
                 </p>
-            )}
-            {terminada && (
-                <nav className="salidas">
-                    <Link className="boton" to={nuevaPartida}>OTRA PARTIDA</Link>
-                    <Link className="boton" to={inicio}>INICIO</Link>
-                </nav>
             )}
             {jugando && preguntando && <Terminar equipos={equipos} ganador={primero} terminar={terminar} cerrar={() => setPreguntando(false)} />}
             {jugando && viendoCambios && <Cambios jornadaId={jornada.id} billar={billar ? modoBillar : null} equipos={equipos} cerrar={() => setViendoCambios(false)} />}
