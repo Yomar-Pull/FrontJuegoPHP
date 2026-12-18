@@ -9,6 +9,7 @@ import Permisos from '../componentes/Permisos.jsx'
 import Torneo from '../componentes/Torneo.jsx'
 import Tronera from '../componentes/Tronera.jsx'
 import Victoria from '../componentes/Victoria.jsx'
+import Sello from '../componentes/Sello.jsx'
 import { esBillar, escenaDe, esRayada, estiloDe, tonoBola } from '../api/juegos.js'
 import { colorDeEquipo } from '../juego/dibujos/personajes.js'
 import { inicio, nuevaPartida, verPartidas } from '../rutas/direcciones.js'
@@ -17,12 +18,35 @@ import { inicio, nuevaPartida, verPartidas } from '../rutas/direcciones.js'
 const Lienzo = lazy(() => import('../juego/Lienzo.jsx'))
 
 // Torneo: el partido que se estaba jugando y ya terminó desde la última consulta. Su resultado se anuncia un momento.
+// "texto" es el anuncio de siempre. Si el partido es del fixture (no un desempate), trae también "sello":
+// lo que necesita la transición 3D del sello (ver componentes/Sello.jsx).
 function partidoQueTermino(antes, { partidos, equipos }) {
     const jugado = antes?.partidos?.find((p) => p.estado === 'en_juego')
     const ahora = jugado && partidos?.find((p) => p.id === jugado.id)
     if (!ahora || ahora.estado !== 'finalizado') return null
-    const ganador = equipos.find((e) => e.id === ahora.ganador_id)
-    return ganador ? `¡GANA ${ganador.nombre}!` : '¡EMPATE!'
+    const lugar = equipos.findIndex((e) => e.id === ahora.ganador_id)
+    const ganador = equipos[lugar]
+    const texto = ganador ? `¡GANA ${ganador.nombre}!` : '¡EMPATE!'
+    if (ahora.serie !== 0) return { texto }
+    const nombre = (id) => equipos.find((e) => e.id === id)?.nombre ?? ''
+    const colores = equipos.map((e, i) => colorDeEquipo(e.nombre, i))
+    const fixture = partidos.filter((p) => p.serie === 0)
+    const siguiente = partidos.find((p) => p.estado === 'en_juego')
+    return {
+        texto,
+        sello: {
+            numero: ahora.id,
+            equipos: equipos.map((e, i) => ({ id: e.id, color: colores[i] })),
+            partidos: fixture,
+            jugado: ahora.id,
+            siguiente: siguiente?.id ?? null,
+            ganador: ganador ? lugar : null,
+            color: ganador ? colores[lugar].b : '#ecd6ab',
+            titulo: texto,
+            marcador: `P${fixture.indexOf(ahora) + 1} · ${nombre(ahora.equipo_a_id)} ${ahora.puntos_a} - ${ahora.puntos_b} ${nombre(ahora.equipo_b_id)}`,
+            sigue: siguiente ? `${nombre(siguiente.equipo_a_id)} vs ${nombre(siguiente.equipo_b_id)}` : null,
+        },
+    }
 }
 
 // Billar: la bola que entró desde la última consulta, con lo que necesita la repetición 3D.
@@ -143,10 +167,12 @@ function Pelea({ id }) {
             const previos = ultimos.current
             const entro = bolaQueEntro(bolasAntes.current, nuevos) ?? golQueEntro(previos, nuevos)
             ultimos.current = nuevos
-            // Torneo: cuando termina un partido se anuncia quién lo ganó (si terminó la jornada, ya está el ¡FIN!).
-            // Si lo cerró un gol, ya lo dice la repetición.
+            // Torneo: cuando termina un partido se anuncia quién lo ganó (si terminó la jornada, ya está el ¡FIN!
+            // y la celebración del que ganó todo el fixture). Con animaciones es el sello 3D sobre el fixture,
+            // después de la repetición del gol si lo cerró un gol. Sin animaciones, solo el texto.
             const anuncio = partidoQueTermino(previos, nuevos)
-            if (anuncio && !termino && !entro) setResultado(anuncio)
+            const conSello = anuncio?.sello && !matchMedia('(prefers-reduced-motion: reduce)').matches
+            if (anuncio && !termino && (conSello || !entro)) setResultado(conSello ? anuncio : { texto: anuncio.texto })
             if (entro && previos && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
                 setTiro({ puntos: new Map(previos.equipos.map((e) => [e.id, puntosDe(e)])), ...entro, estado: previos.jornada.estado })
             }
@@ -168,7 +194,7 @@ function Pelea({ id }) {
     }, [cargar])
 
     // Billar y futbolín: el 3D de la repetición se descarga antes, para que no tarde la primera vez
-    const conRepeticion = Boolean(datos?.bolas) || estiloDe(datos?.juego) === 'futbolin'
+    const conRepeticion = Boolean(datos?.bolas) || estiloDe(datos?.juego) === 'futbolin' || Boolean(datos?.partidos?.length)
     useEffect(() => {
         if (conRepeticion) import('../tres/Lienzo3D.jsx')
     }, [conRepeticion])
@@ -180,12 +206,17 @@ function Pelea({ id }) {
         return () => clearTimeout(reloj)
     }, [fin, tiro])
 
-    // El resultado del partido se ve un momento y se va
+    // El resultado del partido (solo el texto) se ve un momento y se va. El sello se cierra solo.
     useEffect(() => {
-        if (!resultado) return
+        if (!resultado || resultado.sello) return
         const reloj = setTimeout(() => setResultado(null), 1800)
         return () => clearTimeout(reloj)
     }, [resultado])
+    // Al cerrarse el sello empieza la entrada (VS) del partido que sigue
+    const terminarSello = useCallback(() => {
+        setResultado(null)
+        setEntrada((n) => n + 1)
+    }, [])
 
     // Guarda algo en la API y vuelve a cargar. Mientras tanto no se consulta sola.
     async function guardar(accion) {
@@ -366,7 +397,8 @@ function Pelea({ id }) {
                 </div>
             )}
             {torneo && viendoTorneo === desenlace && <Torneo equipos={equipos} partidos={partidos} meta={jornada.puntos_para_ganar} corregir={organiza ? corregir : null} cerrar={() => setViendoTorneo(null)} />}
-            {resultado && !fin && <p className="fin resultado-partido" role="status">{resultado}</p>}
+            {resultado?.sello && !fin && !tiro && <Sello key={resultado.sello.numero} sello={resultado.sello} terminar={terminarSello} />}
+            {resultado && !resultado.sello && !fin && <p className="fin resultado-partido" role="status">{resultado.texto}</p>}
             {jugando && viendoCambios && <Cambios jornadaId={jornada.id} billar={billar ? modoBillar : null} equipos={equipos} cerrar={() => setViendoCambios(false)} />}
             {jugando && organiza && viendoPermisos && <Permisos jornadaId={jornada.id} inscritos={inscritos} actualizar={cargar} cerrar={() => setViendoPermisos(false)} />}
             {tiro && <Tronera key={`${tiro.numero}-${tiro.nombre}`} mundo={tiro.mundo} tiro={tiro} terminar={terminarTiro} />}

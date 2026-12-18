@@ -131,28 +131,51 @@ h2 { text-shadow: 4px 0 0 #1a1026, -4px 0 0 #1a1026, 0 4px 0 #1a1026, 0 -4px 0 #
 .torneo-guardar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .torneo-guardar button { min-width: 0; min-height: 44px; padding: 8px; font-size: 11px; }
 .torneo .torneo-nota { font-size: 10px; color: #7a5a3a; }
-/* Cruces del torneo: la tabla de quién juega contra quién. Gris: por jugar. Negro: no se juega. Amarillo: jugando. */
-.cruces-caja { margin: 10px 0; overflow-x: auto; }
-.cruces { margin: 0 auto; border-collapse: separate; border-spacing: 4px; font-size: 9px; }
+/* Fixture del torneo: los equipos con sus jugadores y la tabla de quién juega contra quién.
+   Gris: por jugar (con su número). Amarillo: jugando. Verde, rojo o crema: resultado. Oscuro: no se juega. */
+.terminar.torneo { width: min(900px, calc(100% - 32px)); }
+.fixture { display: grid; gap: 14px; margin: 10px 0; }
+.torneo .fixture-equipos { list-style: none; max-height: none; overflow: visible; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.torneo .fixture-equipos li { display: grid; grid-template-rows: auto 1fr auto; gap: 6px; padding: 10px; text-align: center; background: var(--fondo-equipo); border: 4px solid #1a1026; box-shadow: inset 0 -6px 0 rgb(0 0 0 / .25); color: #fff6e0; }
+.torneo .fixture-equipos p { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 11px; line-height: 1.3; overflow-wrap: anywhere; }
+.torneo .fixture-equipos small { font-size: 8px; line-height: 1.6; color: #ffe9b8; overflow-wrap: anywhere; }
+.fixture-osos { display: flex; justify-content: center; align-items: flex-end; min-height: 64px; }
+.fixture-osos .oso { --p: 2px; width: calc(var(--p) * 30); margin: 0; }
+.fixture-osos .oso canvas { left: calc(var(--p) * -13); }
+.fixture-num { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; font-size: 10px; color: #fff6e0; background: var(--equipo); border: 3px solid #1a1026; }
+.torneo .fixture-avance { font-size: 10px; color: #7a5a3a; }
+.cruces-caja { overflow-x: auto; padding-bottom: 4px; }
+.cruces { margin: 0 auto; border-collapse: separate; border-spacing: 5px; }
 .cruces th { font-weight: 400; color: #3d2014; }
-.cruces thead th { width: 38px; }
-.cruces tbody th { max-width: 150px; padding-right: 6px; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
-.cruces tbody th span { color: #c2222e; }
-.cruces td { width: 38px; height: 30px; padding: 0; text-align: center; }
-.cruces .por-jugar { background: #d6d0c4; }
-.cruces .no-se-juega { background: #1a1026; }
-.cruces .jugando { background: #ffd23f; }
+.cruces thead th { height: 34px; }
+.cruces tbody th { padding-right: 8px; text-align: left; }
+.fixture-cab { display: flex; align-items: center; gap: 8px; }
+.fixture-fila { display: grid; gap: 4px; width: 130px; font-size: 10px; }
+.fixture-fila, .fixture-fila small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cruces thead td { border: 0; box-shadow: none; }
+.fixture-fila small { font-size: 8px; color: #7a5a3a; }
+.cruces td { width: 62px; min-width: 62px; height: 56px; padding: 0; text-align: center; border: 3px solid #1a1026; box-shadow: inset 0 -5px 0 rgb(0 0 0 / .18); }
+.cruces td small { display: block; font-size: 7px; opacity: .75; }
+.cruces td b { display: block; margin-top: 4px; font-weight: 400; font-size: 12px; }
+.cruces .por-jugar { color: #5a4a3a; background: #e2ddd2; }
+.cruces .por-jugar small { font-size: 10px; opacity: 1; }
+.cruces .no-se-juega { background: repeating-linear-gradient(45deg, #1a1026 0 6px, #2a1d3a 6px 12px); border-color: #1a1026; box-shadow: none; }
+.cruces .mismo { background: var(--equipo); box-shadow: none; }
+.cruces .jugando { background: #ffd23f; animation: fixture-jugando 1s steps(2) infinite; }
 .cruces .gana { color: #fff6e0; background: #2f8f4e; }
 .cruces .pierde { color: #fff6e0; background: #c2222e; }
 .cruces .empate { background: #ecd6ab; }
+@keyframes fixture-jugando { 50% { border-color: #c2222e; } }
+@media (prefers-reduced-motion: reduce) { .cruces .jugando { animation: none; } }
 .cruces-leyenda { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; font-size: 9px; color: #3d2014; }
 .cruces-leyenda span { display: flex; align-items: center; gap: 6px; }
-.cruces-leyenda i { width: 14px; height: 14px; }
-.cruces-leyenda .por-jugar { background: #d6d0c4; }
-.cruces-leyenda .no-se-juega { background: #1a1026; }
+.cruces-leyenda i { width: 16px; height: 16px; border: 2px solid #1a1026; }
+.cruces-leyenda .por-jugar { background: #e2ddd2; }
+.cruces-leyenda .no-se-juega { background: repeating-linear-gradient(45deg, #1a1026 0 3px, #2a1d3a 3px 6px); }
 .cruces-leyenda .jugando { background: #ffd23f; }
 .cruces-leyenda .gana { background: #2f8f4e; }
 .cruces-leyenda .pierde { background: #c2222e; }
+.cruces-leyenda .empate { background: #ecd6ab; }
 /* Cuando no quedan partidos y hay empate arriba: el aviso y el botón DESEMPATE, abajo en el centro */
 .desempate { position: absolute; left: 50%; bottom: 28px; z-index: 5; width: min(420px, calc(100% - 32px)); display: grid; gap: 12px; justify-items: center; padding: 16px; font-size: 12px; line-height: 1.6; text-align: center; color: #3d2014; background: #fff6e0; border: 4px solid #3d2014; box-shadow: 6px 6px 0 rgb(21 10 36 / .6); transform: translateX(-50%); }
 .desempate b { font-weight: 400; color: #c2222e; }
@@ -204,6 +227,26 @@ button.bola:disabled { cursor: wait; }
 /* Un destello cuando la blanca choca (0,8 s) y otro cuando la bola cae (2,05 s) */
 @keyframes tronera-destellos { 0%, 26% { opacity: 0; } 26.7% { opacity: .9; } 31%, 67.5% { opacity: 0; } 68.3% { opacity: .75; } 72%, 100% { opacity: 0; } }
 @keyframes tronera-golpe { 0% { opacity: 0; transform: scale(3) rotate(-6deg); } 1% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+
+/* El sello del fixture al terminar un partido del torneo (componentes/Sello.jsx). Dura 4.3 s, como DURA en tres/sello.js.
+   El título golpea cuando el sello toca la casilla (1.35 s) y el partido que sigue aparece cuando la cámara va hacia él (2.7 s). */
+.sello { position: fixed; inset: 0; z-index: 9; overflow: hidden; cursor: pointer; background: #0d0616; animation: tronera-entra .15s steps(3) both; }
+.sello:has(> .lienzo:not(.cargando)) { animation: tronera-entra .15s steps(3) both, sello-fin .3s steps(4) 4s forwards; }
+.sello-arriba { position: absolute; top: 18px; left: 50%; z-index: 3; padding: 8px 14px; font-size: clamp(10px, 1.4vw, 14px); color: #1a1026; background: #ffd23f; border: 4px solid #1a1026; transform: translateX(-50%); }
+.sello-destello { position: absolute; inset: 0; z-index: 1; opacity: 0; pointer-events: none; background: var(--equipo); }
+.sello:has(> .lienzo:not(.cargando)) .sello-destello { animation: sello-destello .5s linear 1.35s; }
+.sello-texto { position: absolute; left: 16px; right: 16px; top: 12vh; z-index: 3; display: grid; justify-items: center; gap: 12px; text-align: center; opacity: 0; pointer-events: none; }
+.sello-texto b { font-weight: 400; font-size: clamp(26px, 6vw, 76px); line-height: 1.15; color: #fff6e0; text-shadow: 6px 6px 0 var(--equipo), -3px -3px 0 #1a1026; overflow-wrap: anywhere; }
+.sello-texto span { padding: 8px 14px; font-size: clamp(11px, 1.6vw, 16px); line-height: 1.5; color: #fff6e0; background: #1a1026; border: 4px solid var(--equipo); }
+.sello:has(> .lienzo:not(.cargando)) .sello-texto { animation: sello-golpe .3s steps(5) 1.35s both; }
+.sello-sigue { position: absolute; left: 16px; right: 16px; bottom: 9vh; z-index: 3; display: grid; justify-items: center; gap: 8px; font-size: clamp(12px, 1.8vw, 18px); line-height: 1.5; text-align: center; color: #1a1026; opacity: 0; pointer-events: none; }
+.sello-sigue { justify-self: center; margin: 0 auto; width: fit-content; max-width: calc(100% - 32px); padding: 10px 16px; background: #ffd23f; border: 4px solid #1a1026; box-shadow: 0 6px 0 #a86a08; }
+.sello-sigue small { font-size: 10px; color: #c2222e; }
+.sello:has(> .lienzo:not(.cargando)) .sello-sigue { animation: sello-aparece .25s steps(4) 3s both; }
+@keyframes sello-aparece { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@keyframes sello-fin { to { opacity: 0; } }
+@keyframes sello-destello { 0% { opacity: .7; } 100% { opacity: 0; } }
+@keyframes sello-golpe { 0% { opacity: 0; transform: scale(2.6) rotate(-8deg); } 1% { opacity: 1; } 100% { opacity: 1; transform: rotate(-3deg); } }
 .ver-permisos { position: absolute; left: 16px; top: 82px; z-index: 5; padding: 10px 12px; font-size: 11px; }
 .permisos li button { flex: none; min-width: 120px; padding: 10px 12px; font-size: 11px; }
 .permisos li .no-anota { color: #fff6e0; background: #7a6a8c; box-shadow: 0 6px 0 #4a3f57; }
@@ -260,6 +303,12 @@ button.bola:disabled { cursor: wait; }
     .desempate small { font-size: 9px; }
     /* En su propia línea, para que el nombre de los equipos no se corte */
     .torneo-corregir { flex: 1 1 100%; }
+    .torneo .fixture-equipos { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .cruces { border-spacing: 3px; }
+    .cruces td { width: 44px; min-width: 44px; height: 44px; border-width: 2px; }
+    .cruces td b { font-size: 10px; }
+    .fixture-fila { display: none; }
+    .fixture-num { width: 22px; height: 22px; font-size: 9px; }
     .muchos .acciones.abierto { top: 54px; }
     .gana-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .gana-botones > .pruebas { grid-column: 1 / -1; padding: 0; }

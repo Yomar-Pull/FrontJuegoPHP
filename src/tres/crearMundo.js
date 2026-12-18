@@ -6,8 +6,9 @@ import { crearSalaJuegos } from './salaJuegos.js'
 import { crearGol } from './gol.js'
 import { crearTronera } from './tronera.js'
 import { crearVictoria } from './victoria.js'
+import { crearSello } from './sello.js'
 
-const mundos = { sala: crearSalaJuegos, victoria: crearVictoria, tronera: crearTronera, gol: crearGol }
+const mundos = { sala: crearSalaJuegos, victoria: crearVictoria, tronera: crearTronera, gol: crearGol, sello: crearSello }
 const ANGULO = 30
 const ABERTURA = 2 * Math.tan((ANGULO * Math.PI) / 360)
 

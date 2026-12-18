@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { puntosDe } from './Equipo.jsx'
+import Personaje from './Personaje.jsx'
+import { colorDeEquipo } from '../juego/dibujos/personajes.js'
 
-// La tabla del torneo de todos contra todos: las posiciones (partidos ganados), los cruces (quién juega contra quién)
-// y cada partido con su resultado.
+// La tabla del torneo de todos contra todos: las posiciones (partidos ganados), el fixture (los equipos con sus
+// jugadores y quién juega contra quién) y cada partido con su resultado.
 // Se actualiza sola, porque la partida consulta la API cada 2 segundos.
 // "corregir" solo lo recibe quien organiza: sale el botón CORREGIR en los partidos que ya terminaron.
 // "meta" son los puntos para ganar un partido, si los hay.
@@ -14,6 +16,8 @@ export default function Torneo({ equipos, partidos, meta, corregir, cerrar }) {
     const seCorrige = (partido) => corregir && partido.estado === 'finalizado' && partido.serie === ultimaSerie
     const nombre = (id) => equipos.find((e) => e.id === id)?.nombre ?? 'Un equipo'
     const posiciones = [...equipos].sort((a, b) => puntosDe(b) - puntosDe(a))
+    // El número de cada partido de la primera vuelta, el mismo que sale en el fixture (P1, P2...)
+    const numero = (partido) => partidos.filter((p) => p.serie === 0).indexOf(partido) + 1
 
     useEffect(() => {
         const abierta = ventana.current
@@ -39,15 +43,15 @@ export default function Torneo({ equipos, partidos, meta, corregir, cerrar }) {
                     </li>
                 ))}
             </ol>
-            <p className="torneo-parte">Cruces</p>
-            <Cruces equipos={equipos} partidos={partidos} />
+            <p className="torneo-parte">Fixture</p>
+            <Fixture equipos={equipos} partidos={partidos} />
             <p className="torneo-parte">Partidos</p>
             <ul>
                 {partidos.map((partido) => (
                     <li key={partido.id} className={partido.estado === 'en_juego' ? 'jugando' : ''}>
                         <span>
                             {nombre(partido.equipo_a_id)} <em>vs</em> {nombre(partido.equipo_b_id)}
-                            <small>{partido.desempate && 'Desempate · '}{estado(partido)}</small>
+                            <small>{partido.desempate ? 'Desempate · ' : `P${numero(partido)} · `}{estado(partido)}</small>
                         </span>
                         {partido.estado !== 'pendiente' && <b>{partido.puntos_a} - {partido.puntos_b}</b>}
                         {seCorrige(partido) && corrigiendo !== partido.id && (
@@ -117,57 +121,95 @@ function Correccion({ partido, nombre, meta, guardar, cerrar }) {
     )
 }
 
-// Los cruces, como la tabla del documento: cada equipo juega una sola vez contra cada uno de los otros.
-// Arriba de la diagonal va el partido de esa pareja (por jugar, jugando o su resultado, visto desde el equipo de la fila).
+// El fixture, como la tabla del documento: cada equipo juega una sola vez contra cada uno de los otros.
+// Arriba van los equipos con sus jugadores. En la tabla, arriba de la diagonal va el partido de esa pareja:
+// su número (P1, P2... el orden en que se juegan), si se está jugando o su resultado, visto desde el equipo de la fila.
 // La diagonal (un equipo contra sí mismo) y lo de abajo (la misma pareja otra vez) no se juegan.
 // Los desempates no van aquí: están en la lista de partidos.
-function Cruces({ equipos, partidos }) {
+function Fixture({ equipos, partidos }) {
     const primeraVuelta = partidos.filter((p) => p.serie === 0)
     const partidoDe = (a, b) => primeraVuelta.find((p) => (p.equipo_a_id === a && p.equipo_b_id === b) || (p.equipo_a_id === b && p.equipo_b_id === a))
+    const colorDe = (equipo, i) => colorDeEquipo(equipo.nombre, i)
+    const jugadores = (equipo) => equipo.participantes?.map((p) => p.nombre).join(', ') || 'Sin jugadores'
+    const jugados = primeraVuelta.filter((p) => p.estado === 'finalizado').length
 
     function casilla(fila, columna) {
         const partido = partidoDe(fila.id, columna.id)
         const contra = `${fila.nombre} contra ${columna.nombre}`
         if (!partido) return <td key={columna.id} className="no-se-juega" aria-label={`${contra}: no se juega`} />
+        const cual = `P${primeraVuelta.indexOf(partido) + 1}`
+        if (partido.estado === 'pendiente') {
+            return <td key={columna.id} className="por-jugar" aria-label={`${contra}: partido ${cual}, por jugar`}><small>{cual}</small></td>
+        }
         const suyos = partido.equipo_a_id === fila.id ? partido.puntos_a : partido.puntos_b
         const otros = partido.equipo_a_id === fila.id ? partido.puntos_b : partido.puntos_a
-        if (partido.estado === 'pendiente') return <td key={columna.id} className="por-jugar" aria-label={`${contra}: por jugar`} />
-        const marcador = `${suyos}-${otros}`
         const jugando = partido.estado === 'en_juego'
         let clase = jugando ? 'jugando' : 'empate'
         if (!jugando && partido.ganador_id) clase = partido.ganador_id === fila.id ? 'gana' : 'pierde'
-        return <td key={columna.id} className={clase} aria-label={`${contra}: ${jugando ? 'jugando ahora, ' : ''}${marcador}`}>{marcador}</td>
+        return (
+            <td key={columna.id} className={clase} aria-label={`${contra}: partido ${cual}, ${jugando ? 'jugando ahora, ' : ''}${suyos} a ${otros}`}>
+                <small>{jugando ? 'AHORA' : cual}</small>
+                <b>{suyos}-{otros}</b>
+            </td>
+        )
     }
 
     return (
-        <>
+        <div className="fixture">
+            <ul className="fixture-equipos">
+                {equipos.map((equipo, i) => (
+                    <li key={equipo.id} style={{ '--equipo': colorDe(equipo, i).b, '--fondo-equipo': colorDe(equipo, i).fondo }}>
+                        <p><span className="fixture-num">{i + 1}</span> {equipo.nombre}</p>
+                        <div className="fixture-osos" aria-hidden="true">
+                            {equipo.participantes?.slice(0, 4).map((p, n) => (
+                                <Personaje key={p.id} personaje={p.personaje} color={colorDe(equipo, i)} pasos="guardia" desfase={n * 130} />
+                            ))}
+                        </div>
+                        <small>{jugadores(equipo)}</small>
+                    </li>
+                ))}
+            </ul>
+            <p className="fixture-avance">{jugados} de {primeraVuelta.length} partidos jugados</p>
             <div className="cruces-caja">
                 <table className="cruces">
+                    <caption className="solo-lector">Fixture: quién juega contra quién</caption>
                     <thead>
                         <tr>
                             <td />
-                            {equipos.map((equipo, i) => <th key={equipo.id} scope="col" title={equipo.nombre} aria-label={equipo.nombre}>{i + 1}</th>)}
+                            {equipos.map((equipo, i) => (
+                                <th key={equipo.id} scope="col" aria-label={equipo.nombre} title={equipo.nombre}>
+                                    <span className="fixture-num" style={{ '--equipo': colorDe(equipo, i).b }}>{i + 1}</span>
+                                </th>
+                            ))}
                         </tr>
                     </thead>
                     <tbody>
                         {equipos.map((fila, i) => (
                             <tr key={fila.id}>
-                                <th scope="row" title={fila.nombre}><span>{i + 1}</span> {fila.nombre}</th>
-                                {equipos.map((columna, j) => (j <= i
-                                    ? <td key={columna.id} className="no-se-juega" aria-hidden="true" />
-                                    : casilla(fila, columna)))}
+                                <th scope="row" title={`${fila.nombre}: ${jugadores(fila)}`}>
+                                    <div className="fixture-cab">
+                                        <span className="fixture-num" style={{ '--equipo': colorDe(fila, i).b }}>{i + 1}</span>
+                                        <span className="fixture-fila">{fila.nombre}<small>{jugadores(fila)}</small></span>
+                                    </div>
+                                </th>
+                                {equipos.map((columna, j) => {
+                                    if (j === i) return <td key={columna.id} className="mismo" style={{ '--equipo': colorDe(fila, i).fondo }} aria-hidden="true" />
+                                    if (j < i) return <td key={columna.id} className="no-se-juega" aria-hidden="true" />
+                                    return casilla(fila, columna)
+                                })}
                             </tr>
                         ))}
                     </tbody>
                 </table>
             </div>
             <div className="cruces-leyenda">
-                <span><i className="por-jugar" /> Partido que debe jugarse</span>
-                <span><i className="no-se-juega" /> No se juega</span>
+                <span><i className="por-jugar" /> Por jugar (P = orden)</span>
                 <span><i className="jugando" /> Jugando ahora</span>
                 <span><i className="gana" /> Ganó el de la fila</span>
                 <span><i className="pierde" /> Perdió el de la fila</span>
+                <span><i className="empate" /> Empate</span>
+                <span><i className="no-se-juega" /> No se juega</span>
             </div>
-        </>
+        </div>
     )
 }

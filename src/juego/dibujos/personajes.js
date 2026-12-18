@@ -71,7 +71,7 @@ export const colores = {
 export function colorDeEquipo(nombre, turno) {
     const texto = nombre.toLowerCase()
     const clave = Object.keys(colores).find((c) => texto.includes(c))
-    const turnos = ['rojo', 'azul', 'amarillo', 'morado']
+    const turnos = ['rojo', 'azul', 'amarillo', 'morado', 'verde', 'negro']
     return colores[clave ?? turnos[turno % turnos.length]]
 }
 
