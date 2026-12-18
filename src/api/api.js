@@ -545,6 +545,15 @@ export async function traerJuegos() {
     return pedir('/juegos')
 }
 
+// Vuelve a pedir la cuenta al back: si alguien la hizo admin después de entrar, se nota sin salir y entrar
+export async function refrescarCuenta() {
+    const cuenta = leerCuenta()
+    if (esDemo || !cuenta?.token) return usuarioActual()
+    const user = await pedir('/user/whoami')
+    guardarCuenta({ ...cuenta, user })
+    return user
+}
+
 export async function crearJuego(datos) {
     if (esDemo) {
         if (catalogoDemo.some((j) => j.nombre.toLowerCase() === datos.nombre.toLowerCase())) throw new Error('Ya hay un juego con ese nombre.')

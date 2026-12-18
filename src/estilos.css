@@ -461,6 +461,7 @@ kbd { display: inline-block; margin-right: 6px; padding: 6px 8px; font: inherit;
 .catalogo nav .boton { box-shadow: 0 6px 0 #3d2014; }
 .catalogo a:focus-visible, .catalogo button:focus-visible, .catalogo input:focus-visible { outline: 4px solid #1f5fb5; outline-offset: 3px; }
 .catalogo-cuerpo { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); align-items: start; gap: 24px; }
+.catalogo-cuerpo.solo-ver { grid-template-columns: minmax(0, 1fr); }
 .nuevo-juego { position: sticky; top: 16px; padding: 20px; display: grid; gap: 16px; background: #fff6e0; border: 6px solid #3d2014; box-shadow: 8px 8px 0 rgb(43 36 64 / .62); }
 .nuevo-juego h2 { font-size: 16px; color: #c2222e; text-shadow: none; text-align: left; }
 .vista-cartel { justify-self: center; width: 132px; display: grid; text-align: center; color: #fff6e0; background: #7a4a2a; border: 6px solid #7a4a2a; outline: 4px solid #3d2014; }

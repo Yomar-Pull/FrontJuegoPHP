@@ -2,15 +2,18 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import Cartel from '../componentes/Cartel.jsx'
 import FondoCiudad from '../componentes/FondoCiudad.jsx'
-import { cambiarDisponible, crearJuego, traerJuegos } from '../api/api.js'
+import { cambiarDisponible, crearJuego, esDemo, refrescarCuenta, traerJuegos, usuarioActual } from '../api/api.js'
 import { esFijo, estiloDe, nombresTipo, ordenar } from '../api/juegos.js'
 import { inicio, nuevaPartida } from '../rutas/direcciones.js'
 
-// Catálogo de juegos: crear uno nuevo y ocultar o mostrar los que hay
+// Catálogo de juegos. El admin de la plataforma crea juegos y los oculta o muestra;
+// los demás solo ven los que están disponibles. El back también lo revisa.
 export default function Juegos() {
     const [juegos, setJuegos] = useState(null)
     const [error, setError] = useState('')
     const [intento, setIntento] = useState(0)
+    // En la demo se ve todo, como si fueras admin
+    const [admin, setAdmin] = useState(() => esDemo || Boolean(usuarioActual()?.es_admin))
 
     useEffect(() => {
         let vigente = true
@@ -20,8 +23,18 @@ export default function Juegos() {
         return () => { vigente = false }
     }, [intento])
 
+    // Si te hicieron admin (o te lo quitaron) después de entrar, se actualiza aquí
+    useEffect(() => {
+        let vigente = true
+        refrescarCuenta()
+            .then((user) => { if (vigente && !esDemo) setAdmin(Boolean(user?.es_admin)) })
+            .catch(() => {})
+        return () => { vigente = false }
+    }, [])
+
     const recargar = () => setIntento((n) => n + 1)
     const visibles = juegos?.filter((j) => j.disponible).length ?? 0
+    const enEstante = admin ? juegos : juegos?.filter((j) => j.disponible)
 
     return (
         <main className="catalogo">
@@ -29,15 +42,15 @@ export default function Juegos() {
             <header>
                 <div className="letrero">
                     <h1>Juegos</h1>
-                    {juegos?.length > 0 && <p>{visibles} de {juegos.length} disponibles para votar</p>}
+                    {juegos?.length > 0 && <p>{admin ? `${visibles} de ${juegos.length} disponibles para votar` : `${visibles} ${visibles === 1 ? 'juego disponible' : 'juegos disponibles'} para votar`}</p>}
                 </div>
                 <nav>
                     <Link className="boton suave" to={inicio}>INICIO</Link>
                     <Link className="boton" to={nuevaPartida}>NUEVA PARTIDA</Link>
                 </nav>
             </header>
-            <div className="catalogo-cuerpo">
-                <NuevoJuego alCrear={recargar} />
+            <div className={admin ? 'catalogo-cuerpo' : 'catalogo-cuerpo solo-ver'}>
+                {admin && <NuevoJuego alCrear={recargar} />}
                 <section aria-label="Juegos del catálogo">
                     {error && (
                         <div className="nota" role="alert">
@@ -46,10 +59,10 @@ export default function Juegos() {
                         </div>
                     )}
                     {!juegos && !error && <p className="nota">CARGANDO...</p>}
-                    {juegos?.length === 0 && <p className="nota">Todavía no hay juegos. Crea el primero.</p>}
-                    {juegos?.length > 0 && (
+                    {enEstante?.length === 0 && <p className="nota">{admin ? 'Todavía no hay juegos. Crea el primero.' : 'Todavía no hay juegos disponibles.'}</p>}
+                    {enEstante?.length > 0 && (
                         <ul className="estante">
-                            {juegos.map((juego) => <Ficha key={juego.id} juego={juego} alCambiar={recargar} />)}
+                            {enEstante.map((juego) => <Ficha key={juego.id} juego={juego} admin={admin} alCambiar={recargar} />)}
                         </ul>
                     )}
                 </section>
@@ -58,8 +71,8 @@ export default function Juegos() {
     )
 }
 
-// Un juego del catálogo: el cartel se mueve al pasar por encima
-function Ficha({ juego, alCambiar }) {
+// Un juego del catálogo: el cartel se mueve al pasar por encima. Solo el admin lo oculta o lo muestra.
+function Ficha({ juego, admin, alCambiar }) {
     const [activa, setActiva] = useState(false)
     const [ocupado, setOcupado] = useState(false)
     const [error, setError] = useState('')
@@ -93,7 +106,7 @@ function Ficha({ juego, alCambiar }) {
                 <b>{juego.nombre}</b>
                 {conTipo && <span className="tipo">{nombresTipo[juego.tipo] ?? nombresTipo.otro}</span>}
                 {juego.descripcion && <p>{juego.descripcion}</p>}
-                {fijo ? (
+                {!admin ? null : fijo ? (
                     <span className="siempre">SIEMPRE DISPONIBLE</span>
                 ) : (
                     <button className="suave" disabled={ocupado} onClick={alternar} aria-label={`${juego.disponible ? 'Ocultar' : 'Mostrar'} ${juego.nombre}`}>
