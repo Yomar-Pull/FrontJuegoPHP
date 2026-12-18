@@ -65,34 +65,39 @@ function Crear() {
             <h1>NUEVA JORNADA</h1>
             {usuarioActual() ? (
                 <>
-                    <label>
-                        Nombre
-                        <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={40} placeholder="Viernes de juegos" autoComplete="off" autoFocus />
-                    </label>
-                    <fieldset className="casillas metodo-crear">
-                        <legend>¿Cómo sale el juego?</legend>
-                        {metodos.map(([clave, titulo, texto]) => (
-                            <label key={clave} className="casilla">
-                                <input type="radio" name="metodo" checked={clave === metodo} onChange={() => { setMetodo(clave); setError('') }} />
-                                <b>{titulo}</b>
-                                <span>{texto}</span>
+                    {/* En la compu los datos van a la izquierda y los osos a la derecha */}
+                    <div className="crear-cuerpo">
+                        <div className="crear-datos">
+                            <label>
+                                Nombre
+                                <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={40} placeholder="Viernes de juegos" autoComplete="off" autoFocus />
                             </label>
-                        ))}
-                    </fieldset>
-                    <label>
-                        Tu nombre
-                        <input value={apodo} onChange={(e) => setApodo(e.target.value)} maxLength={20} placeholder={usuarioActual().username} autoComplete="off" />
-                    </label>
-                    <fieldset className="casillas osos-crear">
-                        <legend>Tu oso</legend>
-                        {claves.map((clave, i) => (
-                            <label key={clave} className="casilla">
-                                <input type="radio" name="oso" checked={clave === oso} onChange={() => setOso(clave)} />
-                                <Personaje personaje={clave} color={colores.rojo} pasos="guardia" desfase={i * 130} />
-                                <span>{osos[clave].nombre}</span>
+                            <fieldset className="casillas metodo-crear">
+                                <legend>¿Cómo sale el juego?</legend>
+                                {metodos.map(([clave, titulo, texto]) => (
+                                    <label key={clave} className="casilla">
+                                        <input type="radio" name="metodo" checked={clave === metodo} onChange={() => { setMetodo(clave); setError('') }} />
+                                        <b>{titulo}</b>
+                                        <span>{texto}</span>
+                                    </label>
+                                ))}
+                            </fieldset>
+                            <label>
+                                Tu nombre
+                                <input value={apodo} onChange={(e) => setApodo(e.target.value)} maxLength={20} placeholder={usuarioActual().username} autoComplete="off" />
                             </label>
-                        ))}
-                    </fieldset>
+                        </div>
+                        <fieldset className="casillas osos-crear">
+                            <legend>Tu oso</legend>
+                            {claves.map((clave, i) => (
+                                <label key={clave} className="casilla">
+                                    <input type="radio" name="oso" checked={clave === oso} onChange={() => setOso(clave)} />
+                                    <Personaje personaje={clave} color={colores.rojo} pasos="guardia" desfase={i * 130} />
+                                    <span>{osos[clave].nombre}</span>
+                                </label>
+                            ))}
+                        </fieldset>
+                    </div>
                     <button disabled={enviando}>{enviando ? 'CREANDO...' : 'CREAR'}</button>
                 </>
             ) : (

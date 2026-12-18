@@ -48,7 +48,7 @@ export const osos = {
     },
     // Negro con hocico café y gorro de lana. Las ojeras oscuras hacen que sus ojos brillen
     negro: {
-        nombre: 'Negro', ropa: 'gorro', golpe: 'pisoton', ataque: 'Doble puño',
+        nombre: 'Oso negro', ropa: 'gorro', golpe: 'pisoton', ataque: 'Doble puño',
         pelo: ['#0e0b12', '#24202b', '#2f2a37', '#3b3544', '#484152'], claro: ['#3d2014', '#b98b5e', '#c99c6e', '#d6ad80', '#e2bf94'],
         ojeras: ['#0e0b12', '#1a1620', '#1f1a26', '#24202b', '#2a2532'],
     },

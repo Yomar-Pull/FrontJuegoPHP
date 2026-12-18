@@ -380,6 +380,24 @@ kbd { display: inline-block; margin-right: 6px; padding: 6px 8px; font: inherit;
 .clave button:hover { color: #c2222e; background: none; }
 .clave button:active { transform: none; }
 .clave button:focus-visible { outline: 4px solid #1f5fb5; outline-offset: -4px; }
+.crear-cuerpo, .crear-datos { display: grid; gap: 20px; align-content: start; }
+/* En la compu el formulario es ancho: datos a la izquierda, los diez osos a la derecha en dos filas */
+@media (min-width: 900px) {
+    .pizarra.crear:has(.crear-cuerpo) { width: min(1120px, calc(100% - 40px)); }
+    .crear-cuerpo { grid-template-columns: minmax(280px, 1fr) 2fr; gap: 28px; }
+    .crear .osos-crear { grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    .crear .osos-crear > .casilla:last-of-type { grid-column: auto; }
+    .crear .osos-crear .casilla { padding: 10px 2px; }
+    .crear .osos-crear .oso { --p: 2px; }
+    .crear .osos-crear .casilla { text-align: center; }
+    .crear .osos-crear .casilla span { font-size: 11px; }
+    .crear > button { justify-self: center; width: min(420px, 100%); }
+    .pizarra.crear:has(.crear-cuerpo) { padding: 20px 28px; gap: 14px; }
+    /* Las jornadas sin empezar van en una fila, para no alargar el formulario */
+    .crear .abiertas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    .crear .abiertas p { flex-basis: 100%; }
+    .crear .abiertas a { max-width: 240px; padding: 10px 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
 .crear .error { color: #a3261a; }
 .crear .boton { text-align: center; }
 .crear .enlace { min-height: 44px; padding: 10px; font-size: 13px; color: #1f5fb5; background: none; box-shadow: none; text-decoration: underline; }
