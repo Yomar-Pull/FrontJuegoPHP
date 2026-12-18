@@ -601,7 +601,8 @@ export async function jornadasAbiertas() {
     return jornadas.filter((j) => j.estado === 'creada').reverse().slice(0, 4)
 }
 
-export async function crearJornada(nombre) {
+// Quien crea la partida entra como organizador con su nombre (apodo) y su oso (personaje)
+export async function crearJornada(nombre, apodo, personaje) {
     if (esDemo) {
         // Como la página ya no se recarga, la demo se limpia al crear otra partida
         Object.assign(salaDemo, { personas: [], equipos: [] })
@@ -609,7 +610,7 @@ export async function crearJornada(nombre) {
         votacionDemo.jornada.juego_id = null
         return { id: 0 }
     }
-    return pedir('/jornadas', { method: 'POST', body: JSON.stringify({ nombre }) })
+    return pedir('/jornadas', { method: 'POST', body: JSON.stringify({ nombre, apodo, personaje }) })
 }
 
 export async function traerSala(id) {

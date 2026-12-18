@@ -358,6 +358,9 @@ kbd { display: inline-block; margin-right: 6px; padding: 6px 8px; font: inherit;
 .crear label { display: grid; gap: 10px; font-size: 13px; text-align: left; }
 .crear input { font: inherit; font-size: 16px; width: 100%; min-height: 54px; padding: 12px; color: #1a1026; background: #fff; border: 4px solid #3d2014; border-radius: 0; }
 .crear input::placeholder { color: #8d7f6c; }
+/* Los osos para quien crea la partida: el título se ve, a diferencia de la pantalla de unirse */
+.crear .osos-crear legend { position: static; width: auto; height: auto; overflow: visible; clip-path: none; margin-bottom: 10px; font-size: 13px; text-align: left; }
+.crear .casilla input { min-height: 0; }
 .crear input:focus-visible { outline: 4px solid #1f5fb5; }
 .crear .error { color: #a3261a; }
 .crear .boton { text-align: center; }
@@ -523,6 +526,7 @@ kbd { display: inline-block; margin-right: 6px; padding: 6px 8px; font: inherit;
     .elegir { grid-template-columns: 1fr; gap: 16px; }
     .unirse .vista .oso { --p: 3px; }
     .casillas { gap: 8px; }
+    .crear .osos-crear { grid-template-columns: repeat(2, 1fr); }
     .cartel-juego, .muchos .cartel-juego { width: 58vw; max-width: 250px; }
     .carteles { padding: 26px 21vw; }
     .solo-teclado { display: none; }

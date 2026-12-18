@@ -2,6 +2,8 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import Oficina from '../componentes/Oficina.jsx'
 import ArmarEquipos from '../componentes/ArmarEquipos.jsx'
+import Personaje from '../componentes/Personaje.jsx'
+import { osos } from '../juego/dibujos/osos.js'
 import { cambiarModoBillar, cambiarPuntosParaGanar, cambiarSobrantes, crearJornada, iniciarJornada, jornadasAbiertas, miParticipante, puedeOrganizar, repartirEquipos, traerSala, usuarioActual } from '../api/api.js'
 import { BOLAS, esBillar, repartoBolas } from '../api/juegos.js'
 import { colorDeEquipo, colores } from '../juego/dibujos/personajes.js'
@@ -18,10 +20,14 @@ export default function Sala() {
     )
 }
 
-// Crear una jornada o volver a una que no empezó
+const claves = Object.keys(osos)
+
+// Crear una jornada o volver a una que no empezó. Quien la crea elige con qué nombre y qué oso entra.
 function Crear() {
     const navegar = useNavigate()
     const [nombre, setNombre] = useState('')
+    const [apodo, setApodo] = useState(() => usuarioActual()?.username?.slice(0, 20) ?? '')
+    const [oso, setOso] = useState('normal')
     const [abiertas, setAbiertas] = useState([])
     const [error, setError] = useState('')
     const [enviando, setEnviando] = useState(false)
@@ -37,7 +43,7 @@ function Crear() {
         setEnviando(true)
         setError('')
         try {
-            const jornada = await crearJornada(nombre.trim())
+            const jornada = await crearJornada(nombre.trim(), apodo.trim() || null, oso)
             navegar(verSala(jornada.id))
         } catch (problema) {
             setError(problema.message)
@@ -54,6 +60,20 @@ function Crear() {
                         Nombre
                         <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={40} placeholder="Viernes de juegos" autoComplete="off" autoFocus />
                     </label>
+                    <label>
+                        Tu nombre
+                        <input value={apodo} onChange={(e) => setApodo(e.target.value)} maxLength={20} placeholder={usuarioActual().username} autoComplete="off" />
+                    </label>
+                    <fieldset className="casillas osos-crear">
+                        <legend>Tu oso</legend>
+                        {claves.map((clave, i) => (
+                            <label key={clave} className="casilla">
+                                <input type="radio" name="oso" checked={clave === oso} onChange={() => setOso(clave)} />
+                                <Personaje personaje={clave} color={colores.rojo} pasos="guardia" desfase={i * 130} />
+                                <span>{osos[clave].nombre}</span>
+                            </label>
+                        ))}
+                    </fieldset>
                     <button disabled={enviando}>{enviando ? 'CREANDO...' : 'CREAR'}</button>
                 </>
             ) : (

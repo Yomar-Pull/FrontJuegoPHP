@@ -1,0 +1,5 @@
+# Lo que no se sube a Vercel: Vercel instala y construye por su cuenta
+node_modules
+dist
+c.php
+.env*
