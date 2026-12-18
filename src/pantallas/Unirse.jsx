@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import Personaje from '../componentes/Personaje.jsx'
-import { participantesDe, unirse } from '../api/api.js'
+import { participantesDe, unirse, usuarioActual } from '../api/api.js'
 import { osos } from '../juego/dibujos/osos.js'
 import { colores } from '../juego/dibujos/personajes.js'
 import { elegirJuego, inicio, verSala } from '../rutas/direcciones.js'
@@ -34,7 +34,8 @@ export default function Unirse() {
 function Elegir({ entrar }) {
     const { codigo: delEnlace = '' } = useParams()
     const [codigo, setCodigo] = useState(delEnlace.toUpperCase())
-    const [nombre, setNombre] = useState('')
+    // Si entraste con tu cuenta, tu usuario viene puesto. Lo puedes cambiar
+    const [nombre, setNombre] = useState(() => usuarioActual()?.username?.slice(0, 20) ?? '')
     const [elegido, setElegido] = useState({ clave: 'normal', vez: 0 })
     const [error, setError] = useState('')
     const [enviando, setEnviando] = useState(false)

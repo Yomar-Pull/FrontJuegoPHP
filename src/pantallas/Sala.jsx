@@ -6,6 +6,7 @@ import Personaje from '../componentes/Personaje.jsx'
 import { osos } from '../juego/dibujos/osos.js'
 import { cambiarModoBillar, cambiarPuntosParaGanar, cambiarSobrantes, crearJornada, iniciarJornada, jornadasAbiertas, miParticipante, puedeOrganizar, repartirEquipos, traerSala, usuarioActual } from '../api/api.js'
 import { BOLAS, esBillar, repartoBolas } from '../api/juegos.js'
+import { leerUnido } from '../api/sesion.js'
 import { colorDeEquipo, colores } from '../juego/dibujos/personajes.js'
 import { elegirJuego, entrar, inicio, nuevaPartida, unirme, verPartida, verSala } from '../rutas/direcciones.js'
 
@@ -161,6 +162,9 @@ function Espera({ id }) {
     const { jornada, juego, personas, equipos } = datos
     const abierta = jornada.estado === 'creada'
     const organiza = puedeOrganizar(personas)
+    // Ya estoy en la sala: con mi cuenta, o porque me uní con el código en esta pestaña
+    const unido = leerUnido()
+    const yaEstoy = Boolean(miParticipante(personas)) || (unido?.jornada.id === jornada.id && personas.some((p) => p.id === unido.participante.id))
     const conEquipo = new Set(equipos.flatMap((e) => e.participantes.map((p) => p.id)))
     const sinEquipo = personas.filter((p) => !conEquipo.has(p.id))
     const repartidos = conEquipo.size > 0
@@ -273,7 +277,7 @@ function Espera({ id }) {
                     {abierta ? (
                         <>
                             {!usuarioActual() && <Link className="boton suave" to={entrar} state={{ volver: verSala(jornada.id) }}>ENTRAR</Link>}
-                            {!miParticipante(personas) && <Link className="boton suave" to={unirme(jornada.codigo_acceso)}>UNIRME</Link>}
+                            {!yaEstoy && <Link className="boton suave" to={unirme(jornada.codigo_acceso)}>UNIRME</Link>}
                             <Link className="boton suave" to={elegirJuego(jornada.id)}>{!organiza ? (puedenVotar ? 'VOTAR JUEGO' : 'VER JUEGOS') : juego ? 'CAMBIAR JUEGO' : 'ELEGIR JUEGO'}</Link>
                             {organiza && <button className={listo ? 'suave' : ''} disabled={ocupado || personas.length < 2} onClick={repartir}>{repartidos ? 'REPARTIR OTRA VEZ' : 'REPARTIR AL AZAR'}</button>}
                             {organiza && <button className="suave" disabled={ocupado} onClick={() => setArmando(true)}>ARMAR EQUIPOS</button>}
