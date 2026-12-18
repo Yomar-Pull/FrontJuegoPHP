@@ -573,6 +573,24 @@ export async function cambiarDisponible(id) {
     await pedir(`/juegos/${id}/disponible`, { method: 'PATCH' })
 }
 
+export async function editarJuego(id, datos) {
+    if (esDemo) {
+        if (catalogoDemo.some((j) => j.id !== id && j.nombre.toLowerCase() === datos.nombre.toLowerCase())) throw new Error('Ya hay un juego con ese nombre.')
+        Object.assign(catalogoDemo.find((j) => j.id === id), datos)
+        return
+    }
+    await pedir(`/juegos/${id}`, { method: 'PUT', body: JSON.stringify(datos) })
+}
+
+// El back no deja borrar un juego que ya se eligió en una jornada: avisa que se oculte
+export async function eliminarJuego(id) {
+    if (esDemo) {
+        catalogoDemo.splice(catalogoDemo.findIndex((j) => j.id === id), 1)
+        return
+    }
+    await pedir(`/juegos/${id}`, { method: 'DELETE' })
+}
+
 // Sala de espera
 const salaDemo = {
     jornada: { id: 0, nombre: 'Jornada demo', estado: 'creada', juego_id: 3, codigo_acceso: 'DEMO42', bolas_sobrantes: 'excluir', modo_billar: demo.jornada.modo_billar, puntos_para_ganar: null },

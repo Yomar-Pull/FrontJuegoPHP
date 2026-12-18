@@ -532,20 +532,27 @@ kbd { display: inline-block; margin-right: 6px; padding: 6px 8px; font: inherit;
 .nuevo-juego .error:empty, .aviso-ok:empty, .ficha .error:empty { display: none; }
 .aviso-ok { color: #1d7a3e; }
 .nuevo-juego button:disabled, .ficha button:disabled { background: #cdbb9b; color: #5c4a38; box-shadow: 0 6px 0 #a08c6c; }
-.estante { list-style: none; margin: 0; padding: 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; background: #8a5530; border: 6px solid #3d2014; box-shadow: inset 0 6px 0 #b0703a, inset 0 -6px 0 #6e3d18, 8px 8px 0 rgb(43 36 64 / .62); }
-.ficha { position: relative; display: grid; grid-template-columns: 76px minmax(0, 1fr); background: #ecd6ab; border: 4px solid #3d2014; }
-.ficha canvas { display: block; width: 76px; aspect-ratio: 96 / 168; image-rendering: pixelated; border-right: 4px solid #3d2014; }
-.ficha-datos { padding: 12px 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
-.ficha b { font-weight: 400; font-size: 12px; line-height: 1.4; color: #a81d28; overflow-wrap: anywhere; }
-.ficha .tipo { padding: 4px 6px; font-size: 10px; color: #fff6e0; background: #3d2014; }
-.ficha p { font-size: 10px; line-height: 1.6; overflow-wrap: anywhere; }
-.ficha button { margin-top: auto; min-height: 40px; padding: 10px; font-size: 11px; box-shadow: 0 4px 0 #a86a08; }
-.ficha .siempre { margin-top: auto; font-size: 10px; line-height: 1.5; color: #1d7a3e; }
+.estante { list-style: none; margin: 0; padding: 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; background: #8a5530; border: 6px solid #3d2014; box-shadow: inset 0 6px 0 #b0703a, inset 0 -6px 0 #6e3d18, 8px 8px 0 rgb(43 36 64 / .62); }
+/* Cada juego es una tarjeta alta: el cartel grande arriba y los datos abajo */
+.ficha { position: relative; display: grid; grid-template-rows: auto 1fr; background: #ecd6ab; border: 4px solid #3d2014; }
+.ficha canvas { display: block; width: 100%; aspect-ratio: 96 / 168; image-rendering: pixelated; border-bottom: 4px solid #3d2014; }
+.ficha-datos { padding: 14px 12px 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; }
+.ficha b { font-weight: 400; font-size: 16px; line-height: 1.4; color: #a81d28; overflow-wrap: anywhere; }
+.ficha .tipo { padding: 5px 8px; font-size: 12px; color: #fff6e0; background: #3d2014; }
+.ficha p { font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.ficha button { min-height: 44px; padding: 12px 6px; font-size: 13px; box-shadow: 0 4px 0 #a86a08; }
+/* Botones del admin: OCULTAR arriba a lo ancho, EDITAR y ELIMINAR abajo */
+.ficha-botones { margin-top: auto; align-self: stretch; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
+.ficha-botones > :first-child { grid-column: 1 / -1; }
+.ficha .pregunta { font-size: 12px; line-height: 1.5; color: #a81d28; }
+.ficha .peligro { color: #fff6e0; background: #c2222e; box-shadow: 0 4px 0 #6e1018; }
+.ficha .peligro:hover { background: #a81d28; }
+.nuevo-juego.editando { border-color: #c2452d; }
 .ficha .error { text-align: left; font-size: 10px; }
 .ficha.oculta { background: #cdbb9b; }
 .ficha.oculta canvas { filter: grayscale(1) brightness(.7); }
 .ficha.oculta b { color: #5c4a38; }
-.ficha em { position: absolute; left: -6px; top: 12px; padding: 6px; font-style: normal; font-size: 10px; color: #fff6e0; background: #3d2014; box-shadow: 3px 3px 0 #1a1026; }
+.ficha em { position: absolute; left: -6px; top: 12px; padding: 8px; font-style: normal; font-size: 13px; color: #fff6e0; background: #3d2014; box-shadow: 3px 3px 0 #1a1026; }
 @keyframes numero { from { transform: scale(2.6); opacity: 0; } }
 @keyframes elegida { 50% { transform: scale(1.06); } }
 @media (max-width: 600px) {
@@ -599,8 +606,12 @@ kbd { display: inline-block; margin-right: 6px; padding: 6px 8px; font: inherit;
     .catalogo nav { margin: 0; justify-content: center; gap: 12px; }
     .catalogo nav .boton { padding: 18px 12px; font-size: 12px; }
     .catalogo-cuerpo { grid-template-columns: minmax(0, 1fr); }
+    .estante { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 10px; gap: 10px; }
+    .ficha b { font-size: 13px; }
+    .ficha p, .ficha .tipo { font-size: 11px; }
+    .ficha button { font-size: 12px; }
+    .ficha-botones { grid-template-columns: minmax(0, 1fr); gap: 12px; }
     .nuevo-juego { position: static; }
-    .estante { grid-template-columns: minmax(0, 1fr); padding: 12px; gap: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
     *, *::before { animation-duration: .01s !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; }

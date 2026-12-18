@@ -1,17 +1,19 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import Cartel from '../componentes/Cartel.jsx'
 import FondoCiudad from '../componentes/FondoCiudad.jsx'
-import { cambiarDisponible, crearJuego, esDemo, refrescarCuenta, traerJuegos, usuarioActual } from '../api/api.js'
-import { esFijo, estiloDe, nombresTipo, ordenar } from '../api/juegos.js'
+import { cambiarDisponible, crearJuego, editarJuego, eliminarJuego, esDemo, refrescarCuenta, traerJuegos, usuarioActual } from '../api/api.js'
+import { estiloDe, nombresTipo, ordenar } from '../api/juegos.js'
 import { inicio, nuevaPartida } from '../rutas/direcciones.js'
 
-// Catálogo de juegos. El admin de la plataforma crea juegos y los oculta o muestra;
+// Catálogo de juegos. El admin de la plataforma crea, edita, oculta, muestra o elimina cualquier juego;
 // los demás solo ven los que están disponibles. El back también lo revisa.
 export default function Juegos() {
     const [juegos, setJuegos] = useState(null)
     const [error, setError] = useState('')
     const [intento, setIntento] = useState(0)
+    // El juego que se está editando en el formulario (null: el formulario crea uno nuevo)
+    const [editando, setEditando] = useState(null)
     // En la demo se ve todo, como si fueras admin
     const [admin, setAdmin] = useState(() => esDemo || Boolean(usuarioActual()?.es_admin))
 
@@ -50,7 +52,14 @@ export default function Juegos() {
                 </nav>
             </header>
             <div className={admin ? 'catalogo-cuerpo' : 'catalogo-cuerpo solo-ver'}>
-                {admin && <NuevoJuego alCrear={recargar} />}
+                {admin && (
+                    <NuevoJuego
+                        key={editando?.id ?? 'nuevo'}
+                        juego={editando}
+                        alGuardar={() => { setEditando(null); recargar() }}
+                        alCancelar={() => setEditando(null)}
+                    />
+                )}
                 <section aria-label="Juegos del catálogo">
                     {error && (
                         <div className="nota" role="alert">
@@ -62,7 +71,16 @@ export default function Juegos() {
                     {enEstante?.length === 0 && <p className="nota">{admin ? 'Todavía no hay juegos. Crea el primero.' : 'Todavía no hay juegos disponibles.'}</p>}
                     {enEstante?.length > 0 && (
                         <ul className="estante">
-                            {enEstante.map((juego) => <Ficha key={juego.id} juego={juego} admin={admin} alCambiar={recargar} />)}
+                            {enEstante.map((juego) => (
+                                <Ficha
+                                    key={juego.id}
+                                    juego={juego}
+                                    admin={admin}
+                                    alCambiar={recargar}
+                                    alEditar={() => setEditando(juego)}
+                                    alEliminar={() => { if (editando?.id === juego.id) setEditando(null); recargar() }}
+                                />
+                            ))}
                         </ul>
                     )}
                 </section>
@@ -71,12 +89,13 @@ export default function Juegos() {
     )
 }
 
-// Un juego del catálogo: el cartel se mueve al pasar por encima. Solo el admin lo oculta o lo muestra.
-function Ficha({ juego, admin, alCambiar }) {
+// Un juego del catálogo: el cartel se mueve al pasar por encima. Solo el admin lo oculta, lo muestra, lo edita o lo elimina.
+function Ficha({ juego, admin, alCambiar, alEditar, alEliminar }) {
     const [activa, setActiva] = useState(false)
     const [ocupado, setOcupado] = useState(false)
     const [error, setError] = useState('')
-    const fijo = esFijo(juego)
+    // Eliminar pide confirmar antes
+    const [borrar, setBorrar] = useState(false)
     // Si tiene dibujo propio y no le pusieron tipo, no hace falta la etiqueta
     const conTipo = juego.tipo !== 'otro' || estiloDe(juego) === 'otro'
 
@@ -90,6 +109,20 @@ function Ficha({ juego, admin, alCambiar }) {
             setError(e.message)
         }
         setOcupado(false)
+    }
+
+    async function eliminar() {
+        setOcupado(true)
+        setError('')
+        try {
+            await eliminarJuego(juego.id)
+            alEliminar()
+        } catch (e) {
+            // Por ejemplo, si ya se eligió en una jornada: el back pide ocultarlo
+            setError(e.message)
+            setBorrar(false)
+            setOcupado(false)
+        }
     }
 
     return (
@@ -106,12 +139,21 @@ function Ficha({ juego, admin, alCambiar }) {
                 <b>{juego.nombre}</b>
                 {conTipo && <span className="tipo">{nombresTipo[juego.tipo] ?? nombresTipo.otro}</span>}
                 {juego.descripcion && <p>{juego.descripcion}</p>}
-                {!admin ? null : fijo ? (
-                    <span className="siempre">SIEMPRE DISPONIBLE</span>
-                ) : (
-                    <button className="suave" disabled={ocupado} onClick={alternar} aria-label={`${juego.disponible ? 'Ocultar' : 'Mostrar'} ${juego.nombre}`}>
-                        {juego.disponible ? 'OCULTAR' : 'MOSTRAR'}
-                    </button>
+                {admin && !borrar && (
+                    <div className="ficha-botones">
+                        <button className="suave" disabled={ocupado} onClick={alternar} aria-label={`${juego.disponible ? 'Ocultar' : 'Mostrar'} ${juego.nombre}`}>
+                            {juego.disponible ? 'OCULTAR' : 'MOSTRAR'}
+                        </button>
+                        <button className="suave" disabled={ocupado} onClick={alEditar} aria-label={`Editar ${juego.nombre}`}>EDITAR</button>
+                        <button className="peligro" disabled={ocupado} onClick={() => { setError(''); setBorrar(true) }} aria-label={`Eliminar ${juego.nombre}`}>ELIMINAR</button>
+                    </div>
+                )}
+                {admin && borrar && (
+                    <div className="ficha-botones" role="group" aria-label={`Confirmar si se elimina ${juego.nombre}`}>
+                        <p className="pregunta">¿Eliminar {juego.nombre}? No se puede deshacer.</p>
+                        <button className="peligro" disabled={ocupado} onClick={eliminar}>{ocupado ? 'ELIMINANDO...' : 'CONFIRMAR'}</button>
+                        <button className="suave" disabled={ocupado} onClick={() => setBorrar(false)}>CANCELAR</button>
+                    </div>
                 )}
                 <p className="error" role="alert">{error}</p>
             </div>
@@ -119,15 +161,23 @@ function Ficha({ juego, admin, alCambiar }) {
     )
 }
 
-// Formulario para un juego nuevo, con el cartel que le tocará
-function NuevoJuego({ alCrear }) {
-    const [nombre, setNombre] = useState('')
-    const [descripcion, setDescripcion] = useState('')
-    const [tipo, setTipo] = useState('mesa')
+// Formulario para un juego nuevo, con el cartel que le tocará. Con "juego" edita ese juego.
+function NuevoJuego({ juego, alGuardar, alCancelar }) {
+    const [nombre, setNombre] = useState(juego?.nombre ?? '')
+    const [descripcion, setDescripcion] = useState(juego?.descripcion ?? '')
+    const [tipo, setTipo] = useState(juego?.tipo ?? 'mesa')
+    const formulario = useRef(null)
     const [ocupado, setOcupado] = useState(false)
     const [error, setError] = useState('')
     const [aviso, setAviso] = useState('')
     const borrador = { nombre, tipo }
+
+    // Al tocar EDITAR, el formulario se muestra (en el celular está arriba de todo) y queda listo para escribir
+    useEffect(() => {
+        if (!juego) return
+        formulario.current.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+        formulario.current.querySelector('input').focus({ preventScroll: true })
+    }, [juego])
 
     async function enviar(e) {
         e.preventDefault()
@@ -136,12 +186,18 @@ function NuevoJuego({ alCrear }) {
         setOcupado(true)
         setError('')
         setAviso('')
+        const datos = { nombre: limpio, descripcion: descripcion.trim() || null, tipo }
         try {
-            await crearJuego({ nombre: limpio, descripcion: descripcion.trim() || null, tipo })
+            if (juego) {
+                // Al guardar, el formulario vuelve a ser el de juego nuevo
+                await editarJuego(juego.id, datos)
+                return alGuardar()
+            }
+            await crearJuego(datos)
             setAviso(`¡${limpio} ya está en el catálogo!`)
             setNombre('')
             setDescripcion('')
-            alCrear()
+            alGuardar()
         } catch (problema) {
             setError(problema.message)
         }
@@ -149,8 +205,8 @@ function NuevoJuego({ alCrear }) {
     }
 
     return (
-        <form className="nuevo-juego" onSubmit={enviar}>
-            <h2>NUEVO JUEGO</h2>
+        <form className={juego ? 'nuevo-juego editando' : 'nuevo-juego'} onSubmit={enviar} ref={formulario}>
+            <h2>{juego ? 'EDITAR JUEGO' : 'NUEVO JUEGO'}</h2>
             <div className="vista-cartel">
                 <Cartel estilo={estiloDe(borrador)} variante={nombre.length} activo />
                 <b>{nombre.trim() || 'Tu juego'}</b>
@@ -174,7 +230,8 @@ function NuevoJuego({ alCrear }) {
             </fieldset>
             <p className="error" role="alert">{error}</p>
             <p className="aviso-ok" role="status">{aviso}</p>
-            <button disabled={ocupado}>{ocupado ? 'GUARDANDO...' : 'AGREGAR JUEGO'}</button>
+            <button disabled={ocupado}>{ocupado ? 'GUARDANDO...' : juego ? 'GUARDAR CAMBIOS' : 'AGREGAR JUEGO'}</button>
+            {juego && <button type="button" className="suave" disabled={ocupado} onClick={alCancelar}>CANCELAR</button>}
         </form>
     )
 }

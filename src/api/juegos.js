@@ -50,9 +50,6 @@ export function repartoBolas(equipos, sobrantes) {
     return Array.from({ length: equipos }, (_, i) => Math.floor(BOLAS / equipos) + (sobrantes === 'repartir' && i < sobran ? 1 : 0))
 }
 
-// Billar, Arcade y Futbolín no se pueden ocultar
-export const esFijo = (juego) => fijos.includes(estiloDe(juego))
-
 export function escenaDe(juego) {
     const estilo = estiloDe(juego)
     if (estilo === 'monopolio') return 'mesa'
