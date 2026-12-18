@@ -142,16 +142,16 @@ function ponerCuarto(escena) {
     }
 }
 
-// El letrero EN VIVO cuelga sobre el ring. Se enciende cuando hay partidas en curso.
+// El letrero PULL cuelga sobre el ring. Se enciende cuando hay partidas en curso.
 function ponerCartel(escena) {
     const cartel = grupo(escena, [1, 4.6, -6.9])
     const luz = caja(cartel, [3.5, 0.95, 0.2], '#5c4a38', [0, 0, 0], 0.05)
     const letras = pintado(64, 16, (c) => {
-        c.font = '8px "Press Start 2P"'
+        c.font = '10px "Press Start 2P"'
         c.textAlign = 'center'
         c.textBaseline = 'middle'
         c.fillStyle = BLANCO
-        c.fillText('EN VIVO', 33, 9)
+        c.fillText('PULL', 33, 9)
     })
     letras.transparent = true
     caja(cartel, [3.4, 0.85, 0.02], letras, [0, 0, 0.12]).castShadow = false
