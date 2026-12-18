@@ -330,7 +330,7 @@ function ponerBanderas(escena, { estilo, variante }) {
 // Tres filas de osos detrás del ring. Cada oso es una sola pieza, para que sean muchos sin costar.
 function ponerPublico(escena) {
     const tonos = Object.values(colores)
-    const modelos = ['normal', 'bandana', 'audifonos', 'lentes', 'gorra', 'corona'].flatMap((personaje, i) => ['festeja', 'parado'].map((gesto, n) => {
+    const modelos = ['normal', 'bandana', 'audifonos', 'lentes', 'gorra', 'corona', 'koala', 'pandarojo', 'peluche', 'negro'].flatMap((personaje, i) => ['festeja', 'parado'].map((gesto, n) => {
         const modelo = crearOso(new T.Group(), personaje, tonos[(i + n) % tonos.length])
         gestos[gesto](modelo, 0)
         modelo.position.y = 0

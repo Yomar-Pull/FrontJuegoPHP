@@ -1,4 +1,4 @@
-// Los seis osos. La clave es el valor de "personaje" que guarda la API.
+// Los osos. La clave es el valor de "personaje" que guarda la API (el back tiene la misma lista).
 // Los colores van de oscuro (borde) a claro.
 const CREMA = ['#3d2014', '#d9b58a', '#ecd0a6', '#f8e3c0', '#fdeed3']
 const OSCURO = ['#1c1724', '#37303f', '#463d50', '#554b60', '#675c72']
@@ -29,6 +29,28 @@ export const osos = {
     corona: {
         nombre: 'Rey', ropa: 'corona', golpe: 'aplastar', ataque: 'Salto aplastante',
         pelo: ['#4a2a18', '#c08a55', '#d6a268', '#e8ba80', '#f3cd99'], claro: ['#4a2a18', '#ecd0a6', '#f6e2c2', '#fff3dd', '#fff9ee'],
+    },
+    // Orejas grandes y peludas, nariz grande y una hoja de eucalipto
+    koala: {
+        nombre: 'Koala', ropa: 'hoja', golpe: 'gancho', ataque: 'Golpe dormilón', orejasGrandes: true, narizGrande: true,
+        pelo: ['#2b2a30', '#7d7b86', '#94929e', '#aaa8b3', '#bfbdc7'], claro: ['#3a3846', '#d9d7e0', '#e8e6ee', '#f4f3f8', '#ffffff'],
+    },
+    // Naranja, cara blanca, patas oscuras y antifaz de ninja
+    pandarojo: {
+        nombre: 'Panda rojo', ropa: 'antifaz', golpe: 'patada', ataque: 'Cola giratoria',
+        pelo: ['#4a1a0c', '#b4471c', '#cf5a24', '#e2702f', '#ef8a45'], claro: ['#4a1a0c', '#f2e6dc', '#f8efe7', '#ffffff', '#ffffff'],
+        patas: ['#1c1012', '#3a2024', '#4a2a2e', '#5a3438', '#6a3e42'], adentro: ['#4a1a0c', '#f2e6dc', '#f8efe7', '#ffffff', '#ffffff'],
+    },
+    // Oso de peluche con moño y un parche cosido en la cabeza
+    peluche: {
+        nombre: 'Peluche', ropa: 'moño', golpe: 'aplastar', ataque: 'Abrazo de oso',
+        pelo: ['#5a2a22', '#b46e58', '#c7836b', '#d89a82', '#e6b19b'], claro: ['#5a2a22', '#f6dcd0', '#fae8e0', '#fff3ee', '#fff9f6'],
+    },
+    // Negro con hocico café y gorro de lana. Las ojeras oscuras hacen que sus ojos brillen
+    negro: {
+        nombre: 'Negro', ropa: 'gorro', golpe: 'pisoton', ataque: 'Doble puño',
+        pelo: ['#0e0b12', '#24202b', '#2f2a37', '#3b3544', '#484152'], claro: ['#3d2014', '#b98b5e', '#c99c6e', '#d6ad80', '#e2bf94'],
+        ojeras: ['#0e0b12', '#1a1620', '#1f1a26', '#24202b', '#2a2532'],
     },
 }
 

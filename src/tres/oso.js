@@ -1,7 +1,7 @@
 import { Group } from 'three'
 import { caja, grupo } from './piezas.js'
 
-// Los mismos seis osos de la pelea. La clave es el valor de "personaje" que guarda la API.
+// Los mismos osos de la pelea. La clave es el valor de "personaje" que guarda la API.
 const pelajes = {
     normal: { pelo: '#a5683b', claro: '#f8e3c0' },
     bandana: { pelo: '#f7f4fb', claro: '#ffffff', patas: '#3a3244', orejas: '#3a3244', adentro: '#6b6077' },
@@ -9,6 +9,10 @@ const pelajes = {
     lentes: { pelo: '#6a4938', claro: '#f0d3aa' },
     gorra: { pelo: '#54464d', claro: '#f2c17c' },
     corona: { pelo: '#dfad72', claro: '#fff3dd' },
+    koala: { pelo: '#9a98a4', claro: '#eceaf2', adentro: '#f4f3f8' },
+    pandarojo: { pelo: '#d9622a', claro: '#fbf3ec', patas: '#3a2024', adentro: '#fbf3ec' },
+    peluche: { pelo: '#c7836b', claro: '#fae8e0' },
+    negro: { pelo: '#2c2733', claro: '#c99c6e' },
 }
 const NEGRO = '#1a1026'
 const BLANCO = '#fff6e0'
@@ -40,6 +44,34 @@ const ropas = {
         caja(cabeza, [0.8, 0.2, 0.7], '#ffd23f', [0, 1.22, 0], 0.03)
         for (const [x, z] of [[-0.32, 0.28], [0, 0.28], [0.32, 0.28], [-0.32, -0.28], [0.32, -0.28]]) caja(cabeza, [0.16, 0.28, 0.14], '#ffd23f', [x, 1.4, z])
         caja(cabeza, [0.14, 0.14, 0.06], '#ef3e4a', [0, 1.23, 0.36])
+    },
+    koala({ cabeza }) {
+        // Orejas grandes y peludas, nariz grande y una hoja de eucalipto
+        for (const lado of [-1, 1]) {
+            caja(cabeza, [0.72, 0.66, 0.32], '#9a98a4', [lado * 0.74, 1.1, -0.08], 0.26)
+            caja(cabeza, [0.42, 0.4, 0.1], '#f4f3f8', [lado * 0.74, 1.1, 0.1], 0.12)
+        }
+        caja(cabeza, [0.36, 0.3, 0.16], NEGRO, [0, 0.42, 0.72], 0.1)
+        // La hoja va parada y de lado, para que se vea de frente
+        caja(cabeza, [0.26, 0.46, 0.08], '#3f9a38', [-0.2, 1.32, 0.1], 0.04).rotation.z = 0.6
+        caja(cabeza, [0.06, 0.16, 0.06], '#1d4a1a', [-0.02, 1.14, 0.1])
+    },
+    pandarojo({ cabeza }) {
+        // Antifaz de ninja con las puntas que cuelgan atrás
+        caja(cabeza, [1.54, 0.22, 1.19], '#b0242f', [0, 0.64, 0], 0.06)
+        for (const y of [0.6, 0.48]) caja(cabeza, [0.1, 0.36, 0.08], '#b0242f', [y - 0.3, 0.46, -0.6], 0.03)
+    },
+    peluche({ cabeza, cuerpo }) {
+        // Moño en el cuello y parche cosido en la cabeza
+        for (const x of [-0.18, 0.18]) caja(cuerpo, [0.28, 0.2, 0.1], '#e24c8a', [x, 1.38, 0.42], 0.06)
+        caja(cuerpo, [0.12, 0.12, 0.12], '#b8306a', [0, 1.38, 0.45], 0.03)
+        caja(cabeza, [0.3, 0.3, 0.06], '#7ab4e2', [-0.42, 0.92, 0.58], 0.03)
+    },
+    negro({ cabeza }) {
+        // Gorro de lana con pompón
+        caja(cabeza, [1.58, 0.5, 1.23], '#2fa36b', [0, 1.06, 0], 0.22)
+        caja(cabeza, [1.62, 0.14, 1.27], '#238052', [0, 0.84, 0], 0.06)
+        caja(cabeza, [0.3, 0.3, 0.3], '#ffffff', [0, 1.38, 0], 0.14)
     },
 }
 

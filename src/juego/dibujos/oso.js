@@ -24,6 +24,9 @@ const rampa = (color) => [
 const BLANCO = ['#3a3048', '#cfc8dc', '#e6e1ee', '#ffffff', '#ffffff']
 const GRIS = ['#1f1b26', '#3d3847', '#524c5e', '#6a6377', '#857d93']
 const ORO = ['#6b3a08', '#c98a14', '#eeb022', '#ffd23f', '#ffe88a']
+const HOJA = ['#1d4a1a', '#2f7a2a', '#3f9a38', '#5fbf4a', '#8ad86a']
+const NARIZ = ['#0e0b12', '#1f1a26', '#2a2433', '#3a3346', '#4a4258']
+const PARCHE = ['#1f3a5a', '#5a9ad0', '#7ab4e2', '#9fd3ff', '#c4e6ff']
 const TINTA = '#2a1410'
 
 function crearHoja() {
@@ -236,8 +239,16 @@ function dibujarPose(p, color, oso) {
         for (const x of [-6, -2, 3, 7]) h.punto(hx + x, cuerpo.y - 3, '#3a3048')
     }
 
+    // Moño del peluche, también en la oficina
+    if (ropa === 'moño') {
+        h.elipse(hx - 3, cuerpo.y - 5, 3.4, 2.6, EQUIPO)
+        h.elipse(hx + 5, cuerpo.y - 5, 3.4, 2.6, EQUIPO)
+        h.elipse(hx + 1, cuerpo.y - 5, 1.8, 1.8, EQUIPO)
+        h.punto(hx + 1, cuerpo.y - 6, EQUIPO[4])
+    }
+
     // Corbata
-    if (oficina && ropa !== 'karate') {
+    if (oficina && ropa !== 'karate' && ropa !== 'moño') {
         h.elipse(hx + 1, cuerpo.y - 5, 7, 2.2, BLANCO)
         h.punto(hx, cuerpo.y - 5, EQUIPO[1], 4, 2)
         h.punto(hx, cuerpo.y - 3, EQUIPO[2], 4, 5)
@@ -251,10 +262,13 @@ function dibujarPose(p, color, oso) {
         h.tubo([cab.x - 13, cab.y - 3], [cab.x - 17, cab.y + 1 + cinta], 1.5, 1.2, 0, EQUIPO)
     }
 
-    // Orejas redondas y cabeza grande
+    // Orejas redondas y cabeza grande. Las del koala son grandes y peludas
+    const oreja = oso.orejasGrandes ? 1.45 : 1
     for (const ox of [-9.5, 10.5]) {
-        h.elipse(cab.x + ox, cab.y - 9 + a * 2, 4.8, 4.6, oso.orejas ?? PELO)
-        h.elipse(cab.x + ox, cab.y - 8.5 + a * 2, 2.6, 2.6, oso.adentro ?? CLARO, '', false)
+        const lado = ox < 0 ? -1 : 1
+        const x = cab.x + ox + (oreja > 1 ? lado * 2.5 : 0)
+        h.elipse(x, cab.y - 9 + a * 2 + (oreja > 1 ? 1.5 : 0), 4.8 * oreja, 4.6 * oreja, oso.orejas ?? PELO)
+        h.elipse(x, cab.y - 8.5 + a * 2 + (oreja > 1 ? 1.5 : 0), 2.6 * oreja, 2.6 * oreja, oso.adentro ?? CLARO, '', false)
     }
     h.elipse(cab.x, cab.y, cab.rx, cab.ry, PELO, 'cabeza')
     if (ropa === 'cinta') h.teñir('cabeza', PELO, EQUIPO, (x, y) => {
@@ -278,9 +292,33 @@ function dibujarPose(p, color, oso) {
             if (letras[letra]) h.punto(cab.x - 6 + i, y - 6 + n, letras[letra])
         }))
     }
+    if (ropa === 'hoja') {
+        // Hoja de eucalipto en la cabeza, un poco de lado
+        h.elipse(cab.x - 3, cab.y - 12 + Math.round(a * 2), 5, 2.2, HOJA)
+        h.punto(cab.x - 7, cab.y - 12 + Math.round(a * 2), HOJA[1], 7, 1)
+        h.punto(cab.x + 2, cab.y - 13 + Math.round(a * 2), HOJA[0], 2, 1)
+    }
+    if (ropa === 'gorro') {
+        // Gorro de lana del color del equipo, con borde tejido y pompón
+        h.elipse(cab.x, cab.y - 7, 13.6, 6.6, EQUIPO)
+        for (let i = -12; i < 13; i++) h.punto(cab.x + i, cab.y - 3, (i % 2 ? EQUIPO[1] : EQUIPO[2]), 1, 2)
+        h.elipse(cab.x, cab.y - 14, 2.8, 2.6, BLANCO)
+    }
+    if (ropa === 'moño') {
+        // Parche cosido en la cabeza
+        h.punto(cab.x - 9, cab.y - 8, PARCHE[3], 5, 5)
+        h.punto(cab.x - 8, cab.y - 7, PARCHE[4], 2, 2)
+        for (const [x, y] of [[-10, -8], [-10, -5], [-7, -9], [-4, -9], [-4, -6], [-7, -3]]) h.punto(cab.x + x, cab.y + y, TINTA)
+    }
     if (oso.ojeras) {
         h.elipse(cab.x - 4, cab.y + 2, 4, 4, oso.ojeras, '', false)
         h.elipse(cab.x + 10.6, cab.y + 2, 3, 4, oso.ojeras, '', false)
+    }
+    if (ropa === 'antifaz') {
+        // Antifaz de ninja del color del equipo, con las puntas atrás
+        h.punto(cab.x - 13, cab.y - 2, EQUIPO[2], 27, 5)
+        h.punto(cab.x - 13, cab.y - 2, EQUIPO[3], 27, 1)
+        h.tubo([cab.x - 13, cab.y], [cab.x - 19, cab.y + 2 + cinta], 1.5, 1.2, 0, EQUIPO)
     }
     if (ropa === 'lentes') {
         for (const [x, ancho] of [[-8, 8], [7, 7]]) {
@@ -313,7 +351,13 @@ function dibujarPose(p, color, oso) {
     } else {
         h.punto(bx - 2, by, TINTA); h.punto(bx - 1, by + 1, TINTA); h.punto(bx, by, TINTA, 2, 1); h.punto(bx + 2, by + 1, TINTA); h.punto(bx + 3, by, TINTA)
     }
-    h.punto(bx - 1, by - 3, TINTA, 4, 2); h.punto(bx, by - 1, TINTA, 2, 1); h.punto(bx - 1, by - 3, '#8a6a64')
+    if (oso.narizGrande) {
+        // La nariz grande del koala
+        h.elipse(bx + 0.5, by - 2, 3.6, 2.8, NARIZ, '', false)
+        h.punto(bx - 1, by - 4, '#8a8496', 2, 1)
+    } else {
+        h.punto(bx - 1, by - 3, TINTA, 4, 2); h.punto(bx, by - 1, TINTA, 2, 1); h.punto(bx - 1, by - 3, '#8a6a64')
+    }
 
     // Ojitos de botón
     const ey = cab.y + 1

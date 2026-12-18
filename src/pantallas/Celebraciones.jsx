@@ -6,7 +6,7 @@ import { celebraciones } from '../tres/celebraciones.js'
 
 // Una página para mirar cada celebración sin jugar una partida. No está en el menú.
 const nombres = ['Ana', 'Luis', 'Marta', 'Pedro', 'Sofía', 'Diego', 'Carla', 'Bruno']
-const personajes = ['normal', 'bandana', 'corona', 'gorra', 'audifonos', 'lentes']
+const personajes = ['normal', 'bandana', 'corona', 'gorra', 'audifonos', 'lentes', 'koala', 'pandarojo', 'peluche', 'negro']
 const juegos = ['Futbolín', 'Billar', 'Arcade', 'Jenga gigante', 'Monopolio']
 const claves = Object.keys(celebraciones)
 
@@ -14,7 +14,7 @@ const armarEquipo = (nombre, puntos, desde, cuantos) => ({
     id: nombre,
     nombre,
     puntaje: { valor: puntos },
-    participantes: Array.from({ length: cuantos }, (_, i) => ({ id: i, nombre: nombres[(desde + i) % 8], personaje: personajes[(desde + i) % 6] })),
+    participantes: Array.from({ length: cuantos }, (_, i) => ({ id: i, nombre: nombres[(desde + i) % 8], personaje: personajes[(desde + i) % personajes.length] })),
 })
 
 export default function Celebraciones() {

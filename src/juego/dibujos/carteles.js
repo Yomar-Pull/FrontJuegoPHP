@@ -27,7 +27,7 @@ const paletas = [
 const claves = Object.keys(osos)
 // Con ids seguidos salen colores y osos distintos
 const paletaDe = (v) => paletas[(v + Math.floor(v / 6)) % 6]
-const osoDe = (v, n) => claves[(v + Math.floor(v / 6) + n) % 6]
+const osoDe = (v, n) => claves[(v + Math.floor(v / 6) + n) % claves.length]
 
 // x, y es el punto donde pisa el oso
 function oso(c, clave, animacion, n, x, y, { grande = 1, espejo = false, color = colores.rojo } = {}) {
