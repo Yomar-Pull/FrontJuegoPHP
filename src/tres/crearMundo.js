@@ -3,10 +3,11 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { RenderPixelatedPass } from 'three/examples/jsm/postprocessing/RenderPixelatedPass.js'
 import { crearSalaJuegos } from './salaJuegos.js'
+import { crearGol } from './gol.js'
 import { crearTronera } from './tronera.js'
 import { crearVictoria } from './victoria.js'
 
-const mundos = { sala: crearSalaJuegos, victoria: crearVictoria, tronera: crearTronera }
+const mundos = { sala: crearSalaJuegos, victoria: crearVictoria, tronera: crearTronera, gol: crearGol }
 const ANGULO = 30
 const ABERTURA = 2 * Math.tan((ANGULO * Math.PI) / 360)
 

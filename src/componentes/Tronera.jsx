@@ -2,10 +2,11 @@ import { lazy, Suspense, useEffect, useRef } from 'react'
 
 const Lienzo3D = lazy(() => import('../tres/Lienzo3D.jsx'))
 
-// La repetición en 3D cuando una bola entra: unos 3 segundos, como un golpe especial, y vuelve la pelea.
+// La repetición en 3D cuando una bola entra (mundo "tronera") o cuando hay gol en el futbolín (mundo "gol"):
+// unos 3 segundos, como un golpe especial, y vuelve la pelea.
 // Las franjas, los destellos y el texto empiezan cuando el 3D ya dibujó (ver .tronera en estilos.css).
 // Se puede saltar con un toque. Si el 3D no carga, se cierra sola igual.
-export default function Tronera({ tiro, terminar }) {
+export default function Tronera({ tiro, terminar, mundo = 'tronera' }) {
     const hueco = useRef(null)
 
     useEffect(() => {
@@ -22,7 +23,7 @@ export default function Tronera({ tiro, terminar }) {
             onClick={terminar}
             onAnimationEnd={(e) => e.animationName === 'tronera-fin' && terminar()}
         >
-            <Suspense fallback={null}><Lienzo3D mundo="tronera" hueco={hueco} datos={tiro} /></Suspense>
+            <Suspense fallback={null}><Lienzo3D mundo={mundo} hueco={hueco} datos={tiro} /></Suspense>
             <i className="tronera-franja" />
             <i className="tronera-franja abajo" />
             <i className="tronera-destello" />

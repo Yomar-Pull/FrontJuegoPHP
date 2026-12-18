@@ -9,7 +9,7 @@ import Permisos from '../componentes/Permisos.jsx'
 import Torneo from '../componentes/Torneo.jsx'
 import Tronera from '../componentes/Tronera.jsx'
 import Victoria from '../componentes/Victoria.jsx'
-import { esBillar, escenaDe, esRayada, tonoBola } from '../api/juegos.js'
+import { esBillar, escenaDe, esRayada, estiloDe, tonoBola } from '../api/juegos.js'
 import { colorDeEquipo } from '../juego/dibujos/personajes.js'
 import { inicio, nuevaPartida, verPartidas } from '../rutas/direcciones.js'
 
@@ -51,6 +51,47 @@ function bolaQueEntro(antes, { bolas, equipos, jornada }) {
     }
 }
 
+// Futbolín: el gol que entró desde la última consulta, con lo que necesita la repetición 3D.
+// En el torneo se miran los puntos del partido en juego; sin torneo, el puntaje de cada equipo.
+// Bajar puntos (corregir) no es gol.
+function golQueEntro(antes, { juego, equipos, partidos }) {
+    if (!antes || estiloDe(juego) !== 'futbolin') return null
+    const jugado = antes.partidos?.find((p) => p.estado === 'en_juego')
+    if (antes.partidos?.length && !jugado) return null
+    const nombreDe = (id) => equipos.find((e) => e.id === id)?.nombre ?? ''
+    let anota, contra, texto, puntos
+    if (jugado) {
+        const ahora = partidos?.find((p) => p.id === jugado.id)
+        if (!ahora) return null
+        const [a, b] = [Number(ahora.puntos_a), Number(ahora.puntos_b)]
+        const deA = a > Number(jugado.puntos_a)
+        if (!deA && b <= Number(jugado.puntos_b)) return null
+        ;[anota, contra] = deA ? [ahora.equipo_a_id, ahora.equipo_b_id] : [ahora.equipo_b_id, ahora.equipo_a_id]
+        texto = ahora.estado === 'finalizado' ? `${nombreDe(anota)} gana el partido` : `${nombreDe(ahora.equipo_a_id)} ${a} - ${b} ${nombreDe(ahora.equipo_b_id)}`
+        puntos = new Map([[jugado.equipo_a_id, Number(jugado.puntos_a)], [jugado.equipo_b_id, Number(jugado.puntos_b)]])
+    } else {
+        const subio = equipos.find((e) => puntosDe(e) > puntosDe(antes.equipos.find((a) => a.id === e.id) ?? e))
+        if (!subio) return null
+        anota = subio.id
+        contra = equipos.find((e) => e.id !== anota)?.id
+        texto = `${subio.nombre} suma un gol`
+        puntos = new Map(antes.equipos.map((e) => [e.id, puntosDe(e)]))
+    }
+    const lugar = (id) => Math.max(0, equipos.findIndex((e) => e.id === id))
+    const equipo = equipos[lugar(anota)]
+    return {
+        mundo: 'gol',
+        numero: Date.now(),
+        titulo: '¡GOL!',
+        texto,
+        nombre: equipo.nombre,
+        equipo: colorDeEquipo(equipo.nombre, lugar(anota)),
+        rival: colorDeEquipo(nombreDe(contra), lugar(contra)),
+        osos: equipo.participantes.map((p) => p.personaje),
+        puntos,
+    }
+}
+
 export default function Partida() {
     const { id } = useParams()
     return <Pelea key={id} id={id} />
@@ -76,7 +117,7 @@ function Pelea({ id }) {
     const [fin, setFin] = useState(false)
     // Si el back dice que no puedes anotar (403), se quitan los botones
     const [sinPermiso, setSinPermiso] = useState(false)
-    // Billar: la bola que acaba de entrar, mientras dura su repetición
+    // Billar: la bola que acaba de entrar, mientras dura su repetición. Futbolín: el gol.
     const [tiro, setTiro] = useState(null)
     const guardando = useRef(false)
     const turno = useRef(0)
@@ -95,16 +136,17 @@ function Pelea({ id }) {
             const termino = estadoAntes.current === 'en_juego' && nuevos.jornada.estado === 'finalizada'
             if (termino) setFin(true)
             estadoAntes.current = nuevos.jornada.estado
-            // Torneo: cuando termina un partido se anuncia quién lo ganó (si terminó la jornada, ya está el ¡FIN!)
-            const anuncio = partidoQueTermino(ultimos.current, nuevos)
-            if (anuncio && !termino) setResultado(anuncio)
-            // Todos ven la repetición, no solo quien marcó la bola. Sin animaciones, solo baja el marcador.
+            // Todos ven la repetición, no solo quien marcó la bola o el gol. Sin animaciones, solo cambia el marcador.
             // Mientras dura, la pelea de atrás sigue con los puntos de antes: el golpe y el festejo se ven al cerrarla
-            const entro = bolaQueEntro(bolasAntes.current, nuevos)
             const previos = ultimos.current
+            const entro = bolaQueEntro(bolasAntes.current, nuevos) ?? golQueEntro(previos, nuevos)
             ultimos.current = nuevos
+            // Torneo: cuando termina un partido se anuncia quién lo ganó (si terminó la jornada, ya está el ¡FIN!).
+            // Si lo cerró un gol, ya lo dice la repetición.
+            const anuncio = partidoQueTermino(previos, nuevos)
+            if (anuncio && !termino && !entro) setResultado(anuncio)
             if (entro && previos && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                setTiro({ ...entro, puntos: new Map(previos.equipos.map((e) => [e.id, puntosDe(e)])), estado: previos.jornada.estado })
+                setTiro({ puntos: new Map(previos.equipos.map((e) => [e.id, puntosDe(e)])), ...entro, estado: previos.jornada.estado })
             }
             if (nuevos.bolas) bolasAntes.current = new Map(nuevos.bolas.map((b) => [b.id, b.perdida]))
             setDatos(nuevos)
@@ -123,11 +165,11 @@ function Pelea({ id }) {
         return () => clearInterval(reloj)
     }, [cargar])
 
-    // Billar: el 3D de la repetición se descarga antes, para que no tarde la primera vez
-    const conBolas = Boolean(datos?.bolas)
+    // Billar y futbolín: el 3D de la repetición se descarga antes, para que no tarde la primera vez
+    const conRepeticion = Boolean(datos?.bolas) || estiloDe(datos?.juego) === 'futbolin'
     useEffect(() => {
-        if (conBolas) import('../tres/Lienzo3D.jsx')
-    }, [conBolas])
+        if (conRepeticion) import('../tres/Lienzo3D.jsx')
+    }, [conRepeticion])
 
     // El ¡FIN! se quita cuando la celebración ya tapó la pantalla. Si la 8 cerró la partida, espera a su repetición.
     useEffect(() => {
@@ -321,7 +363,7 @@ function Pelea({ id }) {
             {resultado && !fin && <p className="fin resultado-partido" role="status">{resultado}</p>}
             {jugando && viendoCambios && <Cambios jornadaId={jornada.id} billar={billar ? modoBillar : null} equipos={equipos} cerrar={() => setViendoCambios(false)} />}
             {jugando && organiza && viendoPermisos && <Permisos jornadaId={jornada.id} inscritos={inscritos} actualizar={cargar} cerrar={() => setViendoPermisos(false)} />}
-            {tiro && <Tronera key={`${tiro.numero}-${tiro.nombre}`} tiro={tiro} terminar={terminarTiro} />}
+            {tiro && <Tronera key={`${tiro.numero}-${tiro.nombre}`} mundo={tiro.mundo} tiro={tiro} terminar={terminarTiro} />}
             {fin && !tiro && <p className="fin" role="status">¡FIN!</p>}
             {terminada && !tiro && equipos.length > 0 && <Victoria key={desenlace} equipos={equipos} ganador={ganador} juego={juego} numero={jornada.id} />}
         </main>
