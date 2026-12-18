@@ -18,9 +18,8 @@ export default function Bienvenida() {
         <main className="inicio">
             <Suspense fallback={null}><Lienzo3D mundo="sala" hueco={hueco} datos={{ opcion: mira, enCurso: enCurso > 0, dentro }} /></Suspense>
             <div className="portada">
-                <h1 aria-label="Mundialito de Canchitas">
-                    <span>MUNDIALITO</span>
-                    <small>DE CANCHITAS</small>
+                <h1>
+                    <span>PULL</span>
                 </h1>
                 <Outlet context={{ enCurso, setEnCurso, setOpcion }} />
             </div>
