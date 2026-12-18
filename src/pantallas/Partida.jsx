@@ -256,7 +256,7 @@ function Pelea({ id }) {
     else if (esperaDesempate) enPantalla = equipos.filter((e) => puntosDe(e) === maximo)
     // El partido: "Partido 2 de 6" o "Desempate 1 de 3", y a cuántos puntos se gana
     const serie = enJuego ? partidos.filter((p) => p.serie === enJuego.serie) : []
-    const cualPartido = enJuego ? ` · ${enJuego.desempate ? 'Desempate' : 'Partido'} ${serie.indexOf(enJuego) + 1} de ${serie.length}${jornada.puntos_para_ganar ? ` · a ${jornada.puntos_para_ganar}` : ''}` : ''
+    const cualPartido = enJuego ? ` · ${enJuego.desempate ? 'Desempate' : 'Partido'} ${serie.indexOf(enJuego) + 1} de ${serie.length}${jornada.puntos_para_ganar ? ` · gana el que llega a ${jornada.puntos_para_ganar}` : ''}` : ''
     const [lidera] = enPantalla.filter((e) => puntosDe(e) === Math.max(...enPantalla.map(puntosDe)))
     const ganaPartido = enJuego && puntosDe(enPantalla[0]) !== puntosDe(enPantalla[1]) ? lidera : null
     // El color sale del lugar del equipo en la jornada, para que no cambie de un partido a otro

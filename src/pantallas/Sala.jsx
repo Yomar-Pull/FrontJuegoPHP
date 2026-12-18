@@ -124,6 +124,7 @@ function Espera({ id }) {
     const ocupadoRef = useRef(false)
     const turno = useRef(0)
     const estadoAntes = useRef(null)
+    const juegoAntes = useRef(undefined)
 
     const cargar = useCallback(async () => {
         if (ocupadoRef.current) return
@@ -134,12 +135,17 @@ function Espera({ id }) {
             // Si alguien inicia la partida, empieza la cuenta en todas las pantallas
             if (estadoAntes.current === 'creada' && nuevos.jornada.estado === 'en_juego') setCuenta(3)
             estadoAntes.current = nuevos.jornada.estado
+            // Si el juego acaba de salir (al azar o por votos), todos van a ver la ruleta y después vuelven aquí
+            const { juego_id: juegoId, metodo_seleccion: metodo, estado } = nuevos.jornada
+            const salio = juegoAntes.current !== undefined && juegoId && juegoId !== juegoAntes.current
+            juegoAntes.current = juegoId
+            if (salio && metodo && estado === 'creada') navegar(elegirJuego(id), { replace: true, state: { ruleta: true } })
             setDatos(nuevos)
             setError((antes) => (antes.startsWith('La API') ? '' : antes))
         } catch (e) {
             if (mio === turno.current) setError(e.message)
         }
-    }, [id])
+    }, [id, navegar])
 
     // Consulta la API cada 2 segundos
     useEffect(() => {
@@ -224,20 +230,16 @@ function Espera({ id }) {
     const cambiarModo = () => hacer(() => cambiarModoBillar(jornada.id, bola8 ? 'todos' : 'bola8'))
 
     // El juego sale como dijo quien creó la partida: al azar (lo sortea) o por votos (todos votan y quien organiza cierra).
-    // Las partidas de antes no lo dicen (null): ahí se puede de las dos formas, en ELEGIR JUEGO.
+    // Después de la ruleta todos vuelven aquí: quien organiza elige las opciones de ese juego y toca EMPEZAR.
+    // Las partidas de antes no lo dicen (null): ahí el juego se elige en ELEGIR JUEGO.
     const metodo = jornada.metodo_seleccion ?? null
     const puedenVotar = metodo !== 'sorteo' && jornada.votacion_abierta !== false
     let aJuegos = puedenVotar ? 'VOTAR JUEGO' : 'VER JUEGOS'
     if (organiza && !metodo) aJuegos = juego ? 'CAMBIAR JUEGO' : 'ELEGIR JUEGO'
-    // Después de sortear o de cerrar la votación, todos ven la ruleta en ELEGIR JUEGO
-    const irARuleta = () => navegar(elegirJuego(jornada.id), { state: { ruleta: true } })
-    const sortearJuego = () => hacer(async () => {
-        await sortear(jornada.id)
-        irARuleta()
-    })
-    const finalizarVotacion = () => hacer(async () => {
-        await cerrarVotacion(jornada.id)
-        irARuleta()
+    // Elige el juego (sortear o cerrarVotacion) y lleva a la ruleta
+    const elegirYVer = (elegir) => hacer(async () => {
+        await elegir(jornada.id)
+        navegar(elegirJuego(jornada.id), { replace: true, state: { ruleta: true } })
     })
 
     // Los juegos que no son billar se juegan en torneo: todos contra todos, un partido a la vez.
@@ -250,9 +252,9 @@ function Espera({ id }) {
     const partidos = equipos.length * (equipos.length - 1) / 2
     let torneoTexto = 'Torneo: todos contra todos, un partido a la vez. Gana quien gane más partidos.'
     if (equipos.length > 1) torneoTexto = `Torneo: ${partidos} ${partidos === 1 ? 'partido' : 'partidos'}, todos contra todos. Gana quien gane más.`
-    torneoTexto += meta ? ` Cada partido se gana a ${meta} puntos.` : ' Cada partido termina con TERMINAR.'
+    torneoTexto += meta ? ` Cada partido lo gana el que llega a ${meta} puntos.` : ' Sin límite de puntos: cada partido termina con TERMINAR.'
 
-    let paso = '¡Todo listo! Ya pueden iniciar.'
+    let paso = '¡Todo listo! Toca EMPEZAR.'
     if (jornada.estado === 'en_juego') paso = 'La partida ya empezó.'
     else if (jornada.estado === 'finalizada') paso = 'Esta jornada ya terminó.'
     else if (personas.length < 2) paso = 'Esperando jugadores. Se necesitan al menos 2.'
@@ -312,8 +314,8 @@ function Espera({ id }) {
                         <>
                             {!usuarioActual() && <Link className="boton suave" to={entrar} state={{ volver: verSala(jornada.id) }}>ENTRAR</Link>}
                             {!yaEstoy && <Link className="boton suave" to={unirme(jornada.codigo_acceso)}>UNIRME</Link>}
-                            {organiza && metodo === 'sorteo' && <button className={juego ? 'suave' : ''} disabled={ocupado} onClick={sortearJuego}>{juego ? 'SORTEAR OTRA VEZ' : 'SORTEAR JUEGO'}</button>}
-                            {organiza && metodo === 'votacion' && puedenVotar && <button className={juego ? 'suave' : ''} disabled={ocupado} onClick={finalizarVotacion}>FINALIZAR VOTACION</button>}
+                            {organiza && metodo === 'sorteo' && <button className={juego ? 'suave' : ''} disabled={ocupado} onClick={() => elegirYVer(sortear)}>{juego ? 'SORTEAR OTRA VEZ' : 'SORTEAR JUEGO'}</button>}
+                            {organiza && metodo === 'votacion' && puedenVotar && <button disabled={ocupado} onClick={() => elegirYVer(cerrarVotacion)}>FINALIZAR VOTACION</button>}
                             <Link className="boton suave" to={elegirJuego(jornada.id)}>{aJuegos}</Link>
                             {organiza && <button className={listo ? 'suave' : ''} disabled={ocupado || personas.length < 2} onClick={repartir}>{repartidos ? 'REPARTIR OTRA VEZ' : 'REPARTIR AL AZAR'}</button>}
                             {organiza && <button className="suave" disabled={ocupado} onClick={() => setArmando(true)}>ARMAR EQUIPOS</button>}
@@ -328,11 +330,11 @@ function Espera({ id }) {
                                 </button>
                             )}
                             {organiza && torneo && (
-                                <button className="suave" disabled={ocupado} onClick={cambiarMeta} aria-label={`Cada partido ${meta ? `se gana a ${meta} puntos` : 'termina con TERMINAR'}. Cambiar`}>
-                                    {meta ? `GANA A ${meta}` : 'GANA A: LIBRE'}
+                                <button className="suave" disabled={ocupado} onClick={cambiarMeta} aria-label={`${meta ? `Cada partido lo gana el que llega a ${meta} puntos` : 'Sin límite de puntos: cada partido termina con TERMINAR'}. Cambiar`}>
+                                    {meta ? `GANA EL QUE LLEGA A ${meta} PUNTOS` : 'SIN LIMITE DE PUNTOS'}
                                 </button>
                             )}
-                            {organiza && <button disabled={ocupado || !listo} onClick={iniciar}>INICIAR</button>}
+                            {organiza && <button disabled={ocupado || !listo} onClick={iniciar}>EMPEZAR</button>}
                         </>
                     ) : (
                         <Link className="boton" to={verPartida(jornada.id)}>VER PARTIDA</Link>

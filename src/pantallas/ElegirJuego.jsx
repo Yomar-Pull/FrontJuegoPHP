@@ -87,6 +87,15 @@ function Votacion({ id }) {
         return () => clearInterval(reloj)
     }, [cargar])
 
+    // Si el juego salió al azar o por votos, al terminar la ruleta todos vuelven a la sala:
+    // ahí quien organiza elige las opciones de ese juego y toca EMPEZAR
+    const vuelveALaSala = Boolean(datos?.jornada.metodo_seleccion) && datos?.jornada.estado === 'creada'
+    useEffect(() => {
+        if (!resultado || !vuelveALaSala) return
+        const reloj = setTimeout(() => navegar(verSala(id ?? jornadaId.current), { replace: true }), 2500)
+        return () => clearTimeout(reloj)
+    }, [resultado, vuelveALaSala, navegar, id])
+
     // Se borra el aviso de la sala, para que al recargar la página no gire otra vez
     useEffect(() => {
         if (desdeSala) navegar({ pathname: lugar.pathname, search: lugar.search }, { replace: true, state: null })
@@ -130,7 +139,6 @@ function Votacion({ id }) {
     // Cómo se elige el juego. Mientras quien organiza no lo diga (null), se puede votar y también sortear.
     const metodo = jornada.metodo_seleccion ?? null
     const porVotos = metodo !== 'sorteo'
-    const porSorteo = metodo !== 'votacion'
     const votando = abierta && porVotos && jornada.votacion_abierta !== false
     const total = juegos.reduce((suma, j) => suma + (votos[j.id] ?? 0), 0)
     const maximo = Math.max(0, ...juegos.map((j) => votos[j.id] ?? 0))
@@ -179,10 +187,9 @@ function Votacion({ id }) {
 
     let ayuda = ''
     if (!abierta) ayuda = 'Esta jornada ya empezó o terminó. El juego no se puede cambiar.'
-    else if (!porVotos) ayuda = organiza ? 'Toca SORTEAR y sale un juego al azar.' : 'El juego sale por sorteo. Lo sortea quien organiza.'
-    else if (!votando) ayuda = organiza ? 'La votación está cerrada. Puedes abrirla otra vez.' : 'La votación está cerrada.'
-    else if (organiza && persona) ayuda = `${voto ? `¡Votaste por ${juegoDe(voto)?.nombre}! ` : 'Vota tú también. '}Cuando todos voten, toca FINALIZAR VOTACION.`
-    else if (organiza) ayuda = 'Cuando todos voten, toca FINALIZAR VOTACION.'
+    else if (!porVotos) ayuda = !organiza ? 'El juego sale por sorteo. Lo sortea quien organiza.' : metodo ? 'Toca SORTEAR JUEGO en la sala.' : 'Toca SORTEAR y sale un juego al azar.'
+    else if (!votando) ayuda = organiza && !metodo ? 'La votación está cerrada. Puedes abrirla otra vez.' : 'La votación está cerrada.'
+    else if (organiza) ayuda = `${!persona ? '' : voto ? `¡Votaste por ${juegoDe(voto)?.nombre}! ` : 'Vota tú también. '}Cuando todos voten, toca FINALIZAR VOTACION${metodo ? ' en la sala' : ''}.`
     else if (voto) ayuda = `¡Votaste por ${juegoDe(voto)?.nombre}!`
     else if (!persona) ayuda = 'Para votar, primero únete a la jornada.'
     else ayuda = 'Solo puedes votar una vez.'
@@ -232,9 +239,10 @@ function Votacion({ id }) {
                         <>
                             <Link className="boton suave" to={sala}>SALA</Link>
                             {/* Finalizar cuenta los votos, elige el juego y cierra la votación. Se puede abrir otra vez */}
-                            {organiza && votando && <button className={puedeVotar ? 'suave' : ''} disabled={ocupado || total === 0} onClick={contar}>FINALIZAR VOTACION</button>}
-                            {organiza && porVotos && !votando && <button className="suave" disabled={ocupado} onClick={abrir}>ABRIR VOTOS</button>}
-                            {organiza && porSorteo && <button className={porVotos ? 'suave' : ''} disabled={ocupado || juegos.length === 0} onClick={alAzar}>SORTEAR</button>}
+                            {/* Con método elegido al crear, sortear y finalizar están en la sala, junto a EMPEZAR */}
+                            {organiza && !metodo && votando && <button className={puedeVotar ? 'suave' : ''} disabled={ocupado || total === 0} onClick={contar}>FINALIZAR VOTACION</button>}
+                            {organiza && !metodo && !votando && <button className="suave" disabled={ocupado} onClick={abrir}>ABRIR VOTOS</button>}
+                            {organiza && !metodo && <button className="suave" disabled={ocupado || juegos.length === 0} onClick={alAzar}>SORTEAR</button>}
                             {persona && !voto && votando && <button disabled={!puedeVotar} onClick={enviarVoto}>VOTAR</button>}
                             {!persona && <Link className="boton" to={unirme(jornada.codigo_acceso)}>UNIRME</Link>}
                         </>
@@ -254,7 +262,7 @@ function Votacion({ id }) {
                             </div>
                             <div className="datos">
                                 <Link className="boton" to={abierta ? sala : partida} ref={enfocar}>{abierta ? 'IR A LA SALA' : 'VER PARTIDA'}</Link>
-                                {abierta && <button className="suave" onClick={() => setSorteo(null)}>{organiza ? 'CAMBIAR JUEGO' : 'VER JUEGOS'}</button>}
+                                {abierta && !metodo && <button className="suave" onClick={() => setSorteo(null)}>{organiza ? 'CAMBIAR JUEGO' : 'VER JUEGOS'}</button>}
                             </div>
                         </>
                     )}
