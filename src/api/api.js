@@ -602,15 +602,17 @@ export async function jornadasAbiertas() {
 }
 
 // Quien crea la partida entra como organizador con su nombre (apodo) y su oso (personaje)
-export async function crearJornada(nombre, apodo, personaje) {
+// "metodo" es cómo sale el juego: 'sorteo' (al azar) o 'votacion' (por votos)
+export async function crearJornada(nombre, apodo, personaje, metodo) {
     if (esDemo) {
         // Como la página ya no se recarga, la demo se limpia al crear otra partida
         Object.assign(salaDemo, { personas: [], equipos: [] })
         salaDemo.jornada.estado = 'creada'
-        votacionDemo.jornada.juego_id = null
+        salaDemo.jornada.metodo_seleccion = metodo
+        Object.assign(votacionDemo.jornada, { juego_id: null, metodo_seleccion: metodo, votacion_abierta: true })
         return { id: 0 }
     }
-    return pedir('/jornadas', { method: 'POST', body: JSON.stringify({ nombre, apodo, personaje }) })
+    return pedir('/jornadas', { method: 'POST', body: JSON.stringify({ nombre, apodo, personaje, metodo_seleccion: metodo }) })
 }
 
 export async function traerSala(id) {

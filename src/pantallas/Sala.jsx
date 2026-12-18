@@ -4,7 +4,7 @@ import Oficina from '../componentes/Oficina.jsx'
 import ArmarEquipos from '../componentes/ArmarEquipos.jsx'
 import Personaje from '../componentes/Personaje.jsx'
 import { osos } from '../juego/dibujos/osos.js'
-import { cambiarModoBillar, cambiarPuntosParaGanar, cambiarSobrantes, crearJornada, iniciarJornada, jornadasAbiertas, miParticipante, puedeOrganizar, repartirEquipos, traerSala, usuarioActual } from '../api/api.js'
+import { cambiarModoBillar, cambiarPuntosParaGanar, cambiarSobrantes, cerrarVotacion, crearJornada, iniciarJornada, jornadasAbiertas, miParticipante, puedeOrganizar, repartirEquipos, sortear, traerSala, usuarioActual } from '../api/api.js'
 import { BOLAS, esBillar, repartoBolas } from '../api/juegos.js'
 import { leerUnido } from '../api/sesion.js'
 import { colorDeEquipo, colores } from '../juego/dibujos/personajes.js'
@@ -22,6 +22,11 @@ export default function Sala() {
 }
 
 const claves = Object.keys(osos)
+// Cómo sale el juego. Lo elige quien crea la partida
+const metodos = [
+    ['sorteo', 'AL AZAR', 'Tú lo sorteas'],
+    ['votacion', 'POR VOTOS', 'Votan todos'],
+]
 
 // Crear una jornada o volver a una que no empezó. Quien la crea elige con qué nombre y qué oso entra.
 function Crear() {
@@ -29,6 +34,7 @@ function Crear() {
     const [nombre, setNombre] = useState('')
     const [apodo, setApodo] = useState(() => usuarioActual()?.username?.slice(0, 20) ?? '')
     const [oso, setOso] = useState('normal')
+    const [metodo, setMetodo] = useState(null)
     const [abiertas, setAbiertas] = useState([])
     const [error, setError] = useState('')
     const [enviando, setEnviando] = useState(false)
@@ -41,10 +47,11 @@ function Crear() {
         e.preventDefault()
         if (enviando) return
         if (!nombre.trim()) return setError('Escribe el nombre de la jornada')
+        if (!metodo) return setError('Elige cómo sale el juego: al azar o por votos')
         setEnviando(true)
         setError('')
         try {
-            const jornada = await crearJornada(nombre.trim(), apodo.trim() || null, oso)
+            const jornada = await crearJornada(nombre.trim(), apodo.trim() || null, oso, metodo)
             navegar(verSala(jornada.id))
         } catch (problema) {
             setError(problema.message)
@@ -61,6 +68,16 @@ function Crear() {
                         Nombre
                         <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={40} placeholder="Viernes de juegos" autoComplete="off" autoFocus />
                     </label>
+                    <fieldset className="casillas metodo-crear">
+                        <legend>¿Cómo sale el juego?</legend>
+                        {metodos.map(([clave, titulo, texto]) => (
+                            <label key={clave} className="casilla">
+                                <input type="radio" name="metodo" checked={clave === metodo} onChange={() => { setMetodo(clave); setError('') }} />
+                                <b>{titulo}</b>
+                                <span>{texto}</span>
+                            </label>
+                        ))}
+                    </fieldset>
                     <label>
                         Tu nombre
                         <input value={apodo} onChange={(e) => setApodo(e.target.value)} maxLength={20} placeholder={usuarioActual().username} autoComplete="off" />
@@ -206,7 +223,22 @@ function Espera({ id }) {
     const cambiarSobran = () => hacer(() => cambiarSobrantes(jornada.id, sobrantes === 'repartir' ? 'excluir' : 'repartir'))
     const cambiarModo = () => hacer(() => cambiarModoBillar(jornada.id, bola8 ? 'todos' : 'bola8'))
 
-    const puedenVotar = jornada.metodo_seleccion !== 'sorteo' && jornada.votacion_abierta !== false
+    // El juego sale como dijo quien creó la partida: al azar (lo sortea) o por votos (todos votan y quien organiza cierra).
+    // Las partidas de antes no lo dicen (null): ahí se puede de las dos formas, en ELEGIR JUEGO.
+    const metodo = jornada.metodo_seleccion ?? null
+    const puedenVotar = metodo !== 'sorteo' && jornada.votacion_abierta !== false
+    let aJuegos = puedenVotar ? 'VOTAR JUEGO' : 'VER JUEGOS'
+    if (organiza && !metodo) aJuegos = juego ? 'CAMBIAR JUEGO' : 'ELEGIR JUEGO'
+    // Después de sortear o de cerrar la votación, todos ven la ruleta en ELEGIR JUEGO
+    const irARuleta = () => navegar(elegirJuego(jornada.id), { state: { ruleta: true } })
+    const sortearJuego = () => hacer(async () => {
+        await sortear(jornada.id)
+        irARuleta()
+    })
+    const finalizarVotacion = () => hacer(async () => {
+        await cerrarVotacion(jornada.id)
+        irARuleta()
+    })
 
     // Los juegos que no son billar se juegan en torneo: todos contra todos, un partido a la vez.
     // Quien organiza elige a cuántos puntos se gana cada partido; sin número, el partido termina con TERMINAR.
@@ -229,6 +261,8 @@ function Espera({ id }) {
     else if (sinEquipo.length) paso = `${sinEquipo.map((p) => p.nombre).join(', ')} ${sinEquipo.length > 1 ? 'no tienen' : 'no tiene'} equipo. ${sinEquipo.length > 1 ? 'Dales' : 'Dale'} uno con ARMAR EQUIPOS.`
     else if (vacios.length) paso = `${vacios[0].nombre} no tiene jugadores. Ponle a alguien o reparte al azar.`
     else if (equipos.length < 2) paso = 'Hacen falta al menos 2 equipos. Crea otro con ARMAR EQUIPOS.'
+    else if (!juego && metodo === 'sorteo') paso = 'Falta el juego: toca SORTEAR JUEGO.'
+    else if (!juego && metodo === 'votacion') paso = 'Falta el juego: cuando todos voten, toca FINALIZAR VOTACION.'
     else if (!juego) paso = 'Falta elegir el juego.'
 
     async function copiar() {
@@ -278,7 +312,9 @@ function Espera({ id }) {
                         <>
                             {!usuarioActual() && <Link className="boton suave" to={entrar} state={{ volver: verSala(jornada.id) }}>ENTRAR</Link>}
                             {!yaEstoy && <Link className="boton suave" to={unirme(jornada.codigo_acceso)}>UNIRME</Link>}
-                            <Link className="boton suave" to={elegirJuego(jornada.id)}>{!organiza ? (puedenVotar ? 'VOTAR JUEGO' : 'VER JUEGOS') : juego ? 'CAMBIAR JUEGO' : 'ELEGIR JUEGO'}</Link>
+                            {organiza && metodo === 'sorteo' && <button className={juego ? 'suave' : ''} disabled={ocupado} onClick={sortearJuego}>{juego ? 'SORTEAR OTRA VEZ' : 'SORTEAR JUEGO'}</button>}
+                            {organiza && metodo === 'votacion' && puedenVotar && <button className={juego ? 'suave' : ''} disabled={ocupado} onClick={finalizarVotacion}>FINALIZAR VOTACION</button>}
+                            <Link className="boton suave" to={elegirJuego(jornada.id)}>{aJuegos}</Link>
                             {organiza && <button className={listo ? 'suave' : ''} disabled={ocupado || personas.length < 2} onClick={repartir}>{repartidos ? 'REPARTIR OTRA VEZ' : 'REPARTIR AL AZAR'}</button>}
                             {organiza && <button className="suave" disabled={ocupado} onClick={() => setArmando(true)}>ARMAR EQUIPOS</button>}
                             {organiza && billar && (
