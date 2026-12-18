@@ -343,6 +343,12 @@ kbd { display: inline-block; margin-right: 6px; padding: 6px 8px; font: inherit;
 .pizarra small { font-size: 12px; line-height: 1.5; }
 .pizarra small:empty { display: none; }
 .copiar { min-height: 40px; padding: 10px 14px; font-size: 12px; }
+.compartir { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+/* La ventana con el QR para unirse (componentes/CodigoQr.jsx) */
+.qr { width: min(440px, calc(100% - 32px)); display: grid; justify-items: center; gap: 18px; }
+.qr svg { width: min(320px, 70vw, 50vh); height: auto; border: 4px solid #3d2014; image-rendering: pixelated; }
+.qr b { font-weight: 400; color: #c2222e; }
+.qr button { width: 100%; }
 .escena.viva { min-height: 440px; }
 .escena > .lienzo { position: absolute; }
 .sala > footer { position: sticky; bottom: 0; z-index: 2; }

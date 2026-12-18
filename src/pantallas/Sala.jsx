@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import Oficina from '../componentes/Oficina.jsx'
 import ArmarEquipos from '../componentes/ArmarEquipos.jsx'
+import CodigoQr from '../componentes/CodigoQr.jsx'
 import Personaje from '../componentes/Personaje.jsx'
 import { osos } from '../juego/dibujos/osos.js'
 import { cambiarModoBillar, cambiarPuntosParaGanar, cambiarSobrantes, cerrarVotacion, crearJornada, iniciarJornada, jornadasAbiertas, miParticipante, puedeOrganizar, repartirEquipos, sortear, traerSala, usuarioActual } from '../api/api.js'
@@ -119,6 +120,7 @@ function Espera({ id }) {
     const [aviso, setAviso] = useState('')
     const [ocupado, setOcupado] = useState(false)
     const [cuenta, setCuenta] = useState(null)
+    const [viendoQr, setViendoQr] = useState(false)
     const [seVe, setSeVe] = useState(false)
     const [armando, setArmando] = useState(false)
     const ocupadoRef = useRef(false)
@@ -267,8 +269,9 @@ function Espera({ id }) {
     else if (!juego && metodo === 'votacion') paso = 'Falta el juego: cuando todos voten, toca FINALIZAR VOTACION.'
     else if (!juego) paso = 'Falta elegir el juego.'
 
+    // El enlace para unirse: se copia o se muestra como QR
+    const enlace = location.origin + unirme(jornada.codigo_acceso)
     async function copiar() {
-        const enlace = location.origin + unirme(jornada.codigo_acceso)
         try {
             await navigator.clipboard.writeText(enlace)
             setAviso('¡Enlace copiado!')
@@ -293,7 +296,12 @@ function Espera({ id }) {
                     <p>{jornada.nombre}</p>
                     <small>Código para unirse</small>
                     <h1>{jornada.codigo_acceso}</h1>
-                    {abierta && <button type="button" className="copiar" onClick={copiar}>COPIAR ENLACE</button>}
+                    {abierta && (
+                        <div className="compartir">
+                            <button type="button" className="copiar" onClick={copiar}>COPIAR ENLACE</button>
+                            <button type="button" className="copiar" onClick={() => setViendoQr(true)} aria-label="Ver el QR para unirse">QR</button>
+                        </div>
+                    )}
                     <small role="status">{aviso}</small>
                 </header>
                 {/* Los osos los dibuja Phaser. Esto es para los lectores de pantalla */}
@@ -342,6 +350,7 @@ function Espera({ id }) {
                 </div>
             </footer>
             {armando && abierta && organiza && <ArmarEquipos jornadaId={jornada.id} equipos={equipos} personas={personas} actualizar={cargar} cerrar={() => setArmando(false)} />}
+            {viendoQr && abierta && <CodigoQr enlace={enlace} codigo={jornada.codigo_acceso} cerrar={() => setViendoQr(false)} />}
             {cuenta !== null && <div className={cuenta ? 'cuenta' : 'cuenta cierra'} role="alert"><b key={cuenta}>{cuenta || '¡PELEA!'}</b></div>}
         </>
     )
