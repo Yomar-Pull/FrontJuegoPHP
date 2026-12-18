@@ -390,13 +390,26 @@ kbd { display: inline-block; margin-right: 6px; padding: 6px 8px; font: inherit;
     .crear .osos-crear .casilla { padding: 10px 2px; }
     .crear .osos-crear .oso { --p: 2px; }
     .crear .osos-crear .casilla { text-align: center; }
-    .crear .osos-crear .casilla span { font-size: 11px; }
+    .crear .osos-crear .casilla span { font-size: 11px; margin-top: 6px; }
+    .crear .osos-crear .oso { margin-top: calc(var(--p) * -10); }
     .crear > button { justify-self: center; width: min(420px, 100%); }
     .pizarra.crear:has(.crear-cuerpo) { padding: 20px 28px; gap: 14px; }
     /* Las jornadas sin empezar van en una fila, para no alargar el formulario */
     .crear .abiertas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
     .crear .abiertas p { flex-basis: 100%; }
     .crear .abiertas a { max-width: 240px; padding: 10px 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+/* Osos más grandes cuando la pantalla da: cada tarjeta necesita unos 48 píxeles del dibujo de ancho */
+@media (min-width: 1220px) and (min-height: 740px) {
+    .pizarra.crear:has(.crear-cuerpo) { width: min(1200px, calc(100% - 40px)); }
+    .crear-cuerpo { grid-template-columns: 270px 1fr; }
+    .crear .osos-crear .oso { --p: 3px; }
+    .crear .osos-crear .casilla span { font-size: 12px; }
+}
+@media (min-width: 1500px) and (min-height: 900px) {
+    .pizarra.crear:has(.crear-cuerpo) { width: min(1440px, calc(100% - 40px)); }
+    .crear .osos-crear .oso { --p: 4px; }
+    .crear .osos-crear .casilla span { font-size: 13px; }
 }
 .crear .error { color: #a3261a; }
 .crear .boton { text-align: center; }
