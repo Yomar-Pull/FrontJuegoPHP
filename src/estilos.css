@@ -362,6 +362,13 @@ kbd { display: inline-block; margin-right: 6px; padding: 6px 8px; font: inherit;
 .crear .osos-crear legend { position: static; width: auto; height: auto; overflow: visible; clip-path: none; margin-bottom: 10px; font-size: 13px; text-align: left; }
 .crear .casilla input { min-height: 0; }
 .crear input:focus-visible { outline: 4px solid #1f5fb5; }
+/* Contraseña con el ojo para verla (Entrar.jsx) */
+.clave { position: relative; display: block; }
+.crear .clave input { padding-right: 60px; }
+.clave button { position: absolute; top: 4px; right: 4px; bottom: 4px; width: 48px; min-width: 0; min-height: 0; padding: 0; display: grid; place-items: center; color: #3d2014; background: none; box-shadow: none; }
+.clave button:hover { color: #c2222e; background: none; }
+.clave button:active { transform: none; }
+.clave button:focus-visible { outline: 4px solid #1f5fb5; outline-offset: -4px; }
 .crear .error { color: #a3261a; }
 .crear .boton { text-align: center; }
 .crear .enlace { min-height: 44px; padding: 10px; font-size: 13px; color: #1f5fb5; background: none; box-shadow: none; text-decoration: underline; }

@@ -68,12 +68,12 @@ function Formulario() {
             </label>
             <label>
                 Contraseña
-                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={nueva ? 'new-password' : 'current-password'} maxLength={nueva ? CLAVE_MAX : undefined} />
+                <Clave value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={nueva ? 'new-password' : 'current-password'} maxLength={nueva ? CLAVE_MAX : undefined} />
             </label>
             {nueva && (
                 <label>
                     Repite la contraseña
-                    <input type="password" value={repetida} onChange={(e) => setRepetida(e.target.value)} autoComplete="new-password" maxLength={CLAVE_MAX} />
+                    <Clave value={repetida} onChange={(e) => setRepetida(e.target.value)} autoComplete="new-password" maxLength={CLAVE_MAX} />
                 </label>
             )}
             <button disabled={enviando}>{enviando ? 'ESPERA...' : nueva ? 'CREAR CUENTA' : 'ENTRAR'}</button>
@@ -81,6 +81,30 @@ function Formulario() {
             <button type="button" className="enlace" onClick={() => { setNueva(!nueva); setError('') }}>{nueva ? 'Ya tengo cuenta' : 'No tengo cuenta'}</button>
             <Link className="volver" to={unirme()}>Tengo un código para unirme</Link>
         </form>
+    )
+}
+
+// Un campo de contraseña con un ojo para ver lo que escribiste. Recibe lo mismo que un <input>.
+function Clave(props) {
+    const [ver, setVer] = useState(false)
+    return (
+        <span className="clave">
+            <input {...props} type={ver ? 'text' : 'password'} autoCapitalize="none" spellCheck={false} />
+            <button type="button" onClick={() => setVer(!ver)} aria-pressed={ver} aria-label={ver ? 'Ocultar contraseña' : 'Mostrar contraseña'}>
+                <Ojo tachado={ver} />
+            </button>
+        </span>
+    )
+}
+
+// Un ojo en pixeles. Tachado cuando la contraseña se ve, para ocultarla otra vez
+function Ojo({ tachado }) {
+    return (
+        <svg viewBox="0 0 16 16" width="24" height="24" aria-hidden="true" shapeRendering="crispEdges" fill="currentColor" fillRule="evenodd">
+            <path d="M5 4h6v1h2v1h1v1h1v2h-1v1h-1v1h-2v1H5v-1H3v-1H2V9H1V7h1V6h1V5h2zM5 6v1H4v2h1v1h6V9h1V7h-1V6z" />
+            <path d="M7 6h2v1h1v2H9v1H7V9H6V7h1z" />
+            {tachado && <path d="M2 1h2v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v2h-2v-1h-1v-1h-1v-1h-1v-1h-1v-1H9V9H8V8H7V7H6V6H5V5H4V4H3V3H2z" />}
+        </svg>
     )
 }
 

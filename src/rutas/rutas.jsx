@@ -7,6 +7,7 @@ import Entrar from '../pantallas/Entrar.jsx'
 import Historial from '../pantallas/Historial.jsx'
 import Juegos from '../pantallas/Juegos.jsx'
 import Partida from '../pantallas/Partida.jsx'
+import Repeticion from '../pantallas/Repeticion.jsx'
 import Sala from '../pantallas/Sala.jsx'
 import Unirse from '../pantallas/Unirse.jsx'
 import Base, { Menu } from './Base.jsx'
@@ -34,6 +35,8 @@ export const rutas = createBrowserRouter([
             { path: '/juegos', Component: Juegos },
             // Se carga aparte porque trae Three.js
             { path: '/celebraciones', lazy: async () => ({ Component: (await import('../pantallas/Celebraciones.jsx')).default }) },
+            // Para mirar la repetición del gol del futbolín sin jugar
+            { path: '/gol', Component: Repeticion },
             { path: '*', element: <Aviso titulo="ESTA PÁGINA NO EXISTE" /> },
         ],
     },
