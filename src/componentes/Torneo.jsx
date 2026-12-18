@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { puntosDe } from './Equipo.jsx'
 
-// La tabla del torneo de todos contra todos: las posiciones (partidos ganados) y cada partido con su resultado.
+// La tabla del torneo de todos contra todos: las posiciones (partidos ganados), los cruces (quién juega contra quién)
+// y cada partido con su resultado.
 // Se actualiza sola, porque la partida consulta la API cada 2 segundos.
 // "corregir" solo lo recibe quien organiza: sale el botón CORREGIR en los partidos que ya terminaron.
 // "meta" son los puntos para ganar un partido, si los hay.
@@ -38,6 +39,8 @@ export default function Torneo({ equipos, partidos, meta, corregir, cerrar }) {
                     </li>
                 ))}
             </ol>
+            <p className="torneo-parte">Cruces</p>
+            <Cruces equipos={equipos} partidos={partidos} />
             <p className="torneo-parte">Partidos</p>
             <ul>
                 {partidos.map((partido) => (
@@ -111,5 +114,60 @@ function Correccion({ partido, nombre, meta, guardar, cerrar }) {
                 <button type="button" disabled={enviando || iguales || losDosLlegan} onClick={aceptar}>{enviando ? 'ESPERA...' : 'GUARDAR'}</button>
             </div>
         </div>
+    )
+}
+
+// Los cruces, como la tabla del documento: cada equipo juega una sola vez contra cada uno de los otros.
+// Arriba de la diagonal va el partido de esa pareja (por jugar, jugando o su resultado, visto desde el equipo de la fila).
+// La diagonal (un equipo contra sí mismo) y lo de abajo (la misma pareja otra vez) no se juegan.
+// Los desempates no van aquí: están en la lista de partidos.
+function Cruces({ equipos, partidos }) {
+    const primeraVuelta = partidos.filter((p) => p.serie === 0)
+    const partidoDe = (a, b) => primeraVuelta.find((p) => (p.equipo_a_id === a && p.equipo_b_id === b) || (p.equipo_a_id === b && p.equipo_b_id === a))
+
+    function casilla(fila, columna) {
+        const partido = partidoDe(fila.id, columna.id)
+        const contra = `${fila.nombre} contra ${columna.nombre}`
+        if (!partido) return <td key={columna.id} className="no-se-juega" aria-label={`${contra}: no se juega`} />
+        const suyos = partido.equipo_a_id === fila.id ? partido.puntos_a : partido.puntos_b
+        const otros = partido.equipo_a_id === fila.id ? partido.puntos_b : partido.puntos_a
+        if (partido.estado === 'pendiente') return <td key={columna.id} className="por-jugar" aria-label={`${contra}: por jugar`} />
+        const marcador = `${suyos}-${otros}`
+        const jugando = partido.estado === 'en_juego'
+        let clase = jugando ? 'jugando' : 'empate'
+        if (!jugando && partido.ganador_id) clase = partido.ganador_id === fila.id ? 'gana' : 'pierde'
+        return <td key={columna.id} className={clase} aria-label={`${contra}: ${jugando ? 'jugando ahora, ' : ''}${marcador}`}>{marcador}</td>
+    }
+
+    return (
+        <>
+            <div className="cruces-caja">
+                <table className="cruces">
+                    <thead>
+                        <tr>
+                            <td />
+                            {equipos.map((equipo, i) => <th key={equipo.id} scope="col" title={equipo.nombre} aria-label={equipo.nombre}>{i + 1}</th>)}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {equipos.map((fila, i) => (
+                            <tr key={fila.id}>
+                                <th scope="row" title={fila.nombre}><span>{i + 1}</span> {fila.nombre}</th>
+                                {equipos.map((columna, j) => (j <= i
+                                    ? <td key={columna.id} className="no-se-juega" aria-hidden="true" />
+                                    : casilla(fila, columna)))}
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+            <div className="cruces-leyenda">
+                <span><i className="por-jugar" /> Partido que debe jugarse</span>
+                <span><i className="no-se-juega" /> No se juega</span>
+                <span><i className="jugando" /> Jugando ahora</span>
+                <span><i className="gana" /> Ganó el de la fila</span>
+                <span><i className="pierde" /> Perdió el de la fila</span>
+            </div>
+        </>
     )
 }

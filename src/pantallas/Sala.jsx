@@ -230,8 +230,7 @@ function Espera({ id }) {
     else if (sobran && sobrantes === 'repartir') bolasTexto = `Billar: ${reparto.join(', ')} bolas. Las ${sobran} que sobran se reparten.`
     else if (sobran) bolasTexto = `Billar: ${reparto[0]} bolas por equipo. ${sobran === 1 ? 'La bola 15 no se usa' : `Las ${sobran} últimas no se usan`}.`
     if (bola8) {
-        const [lisas, rayadas] = equipos.map((e) => e.nombre)
-        bolasTexto = equipos.length === 2 ? `Bola 8: ${lisas} lisas (1 a 7), ${rayadas} rayadas (9 a 15). La 8 va al final: quien la mete gana.` : 'Bola 8 se juega entre 2 equipos.'
+        bolasTexto = equipos.length === 2 ? 'Bola 8: el equipo que mete la primera bola se queda con ese grupo (lisas 1 a 7 o rayadas 9 a 15). La 8 va al final: quien la mete gana.' : 'Bola 8 se juega entre 2 equipos.'
     }
     const cambiarSobran = () => hacer(() => cambiarSobrantes(jornada.id, sobrantes === 'repartir' ? 'excluir' : 'repartir'))
     const cambiarModo = () => hacer(() => cambiarModoBillar(jornada.id, bola8 ? 'todos' : 'bola8'))

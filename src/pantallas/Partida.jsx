@@ -37,7 +37,9 @@ function bolaQueEntro(antes, { bolas, equipos, jornada }) {
     const nombre = equipo?.nombre ?? ''
     const quedan = bolas.filter((b) => b.equipo_id === nueva.equipo_id && !b.perdida).length
     let texto = quedan ? `${nombre} pierde una bola` : `¡${nombre} ELIMINADO!`
-    if (bola8) texto = nueva.numero === 8 ? `¡GANA ${nombre}!` : quedan ? `${nombre} mete una` : `${nombre} va por la 8`
+    // La primera bola metida en bola 8 decide los grupos
+    const primera = bola8 && bolas.filter((b) => b.perdida && b.numero !== 8).length === 1
+    if (bola8) texto = nueva.numero === 8 ? `¡GANA ${nombre}!` : primera ? `${nombre} se queda con las ${nueva.numero < 8 ? 'lisas' : 'rayadas'}` : quedan ? `${nombre} mete una` : `${nombre} va por la 8`
     const datosBola = (b) => ({ numero: b.numero, tono: tonoBola(b.numero), rayada: esRayada(b.numero) })
     return {
         ...datosBola(nueva),
@@ -239,10 +241,14 @@ function Pelea({ id }) {
     // En billar el puntaje son las bolas que le quedan a cada equipo (todos contra todos) o las que metió (bola 8)
     const billar = esBillar(juego) && Boolean(datos.bolas)
     const modoBillar = jornada.modo_billar ?? 'todos'
-    // En bola 8 la 8 es de los dos equipos: cada uno la ve al final de sus bolas
-    const bolasDe = (equipo) => datos.bolas.filter((b) => b.equipo_id === equipo.id || (modoBillar === 'bola8' && b.numero === 8))
-    // Meter la 8 termina la partida. Si fue un error, quien organiza la devuelve y se sigue jugando.
-    const ochoMetida = billar && modoBillar === 'bola8' ? datos.bolas.find((b) => b.numero === 8 && b.perdida) : null
+    // En bola 8 la 8 es de los dos equipos: cada uno la ve al final de sus bolas.
+    // Con la mesa abierta (nadie metió todavía) las bolas no tienen dueño, así que cada equipo las ve todas.
+    const bolasDe = (equipo) => datos.bolas.filter((b) => b.equipo_id === equipo.id || (modoBillar === 'bola8' && (b.numero === 8 || b.equipo_id == null)))
+    // La partida de billar termina sola: al meter la 8 (bola 8) o cuando solo un equipo conserva bolas (todos contra todos).
+    // Si fue un error, quien organiza devuelve esa bola (la 8, o la última que se marcó) y se sigue jugando.
+    const ultimaMarcada = (bolas) => bolas.filter((b) => b.perdida).sort((a, b) => (b.historial[0]?.id ?? 0) - (a.historial[0]?.id ?? 0))[0] ?? null
+    let paraDevolver = null
+    if (billar) paraDevolver = modoBillar === 'bola8' ? datos.bolas.find((b) => b.numero === 8 && b.perdida) ?? null : ultimaMarcada(datos.bolas)
     // Torneo de todos contra todos (los juegos que no son billar). El puntaje de cada equipo son los partidos que ganó.
     // En pantalla van los dos equipos del partido en juego, con los puntos de ese partido.
     const partidos = billar ? [] : datos.partidos ?? []
@@ -335,7 +341,7 @@ function Pelea({ id }) {
                     <nav className="salidas">
                         <Link className="boton" to={nuevaPartida}>OTRA PARTIDA</Link>
                         <Link className="boton" to={inicio}>INICIO</Link>
-                        {ochoMetida && organiza && <button className="boton" disabled={ocupado} onClick={() => marcar(ochoMetida, false)}>DEVOLVER LA 8</button>}
+                        {paraDevolver && organiza && <button className="boton" disabled={ocupado} onClick={() => marcar(paraDevolver, false)}>{paraDevolver.numero === 8 && modoBillar === 'bola8' ? 'DEVOLVER LA 8' : `DEVOLVER BOLA ${paraDevolver.numero}`}</button>}
                     </nav>
                 )}
             </div>

@@ -1,5 +1,5 @@
 import { borrarCuenta, guardarCuenta, leerCuenta } from './cuenta.js'
-import { esBillar, ordenar, repartoBolas } from './juegos.js'
+import { BOLAS, esBillar, ordenar, repartoBolas } from './juegos.js'
 
 async function pedir(ruta, opciones) {
     const token = leerCuenta()?.token
@@ -51,13 +51,13 @@ const demo = {
 }
 
 // ?demo&juego=Billar: las bolas de la demo. Todos contra todos: 8 para el Rojo y 7 para el Azul.
-// Con &modo=bola8: lisas para el Rojo, rayadas para el Azul y la 8 de nadie.
+// Con &modo=bola8: la mesa empieza abierta, las 15 bolas sin dueño, como en el back.
 const bola8Demo = demo.jornada.modo_billar === 'bola8'
-const grupos = bola8Demo ? [[1, 2, 3, 4, 5, 6, 7], [9, 10, 11, 12, 13, 14, 15]] : repartoBolas(2, 'repartir').map((cuantas, i) => Array.from({ length: cuantas }, (_, n) => i * 8 + n + 1))
-const bolasDemo = !esBillar(demo.juego) ? null : [
-    ...grupos.flatMap((numeros, i) => numeros.map((numero) => ({ id: 900 + numero, equipo_id: demo.equipos[i].id, numero, perdida: false, historial: [] }))),
-    ...(bola8Demo ? [{ id: 908, equipo_id: null, numero: 8, perdida: false, historial: [] }] : []),
-].sort((a, b) => a.numero - b.numero)
+const grupos = repartoBolas(2, 'repartir').map((cuantas, i) => Array.from({ length: cuantas }, (_, n) => i * 8 + n + 1))
+const bolasDemo = !esBillar(demo.juego) ? null : bola8Demo
+    ? Array.from({ length: BOLAS }, (_, i) => ({ id: 901 + i, equipo_id: null, numero: i + 1, perdida: false, historial: [] }))
+    : grupos.flatMap((numeros, i) => numeros.map((numero) => ({ id: 900 + numero, equipo_id: demo.equipos[i].id, numero, perdida: false, historial: [] })))
+        .sort((a, b) => a.numero - b.numero)
 // Igual que Bola::recontar en el back: bolas que quedan (todos) o metidas (bola 8)
 const recontarDemo = () => demo.equipos.forEach((e) => { e.puntaje.valor = bolasDemo.filter((b) => b.equipo_id === e.id && b.perdida === bola8Demo).length })
 if (bolasDemo) recontarDemo()
@@ -311,15 +311,28 @@ export async function cambiarPermiso(jornadaId, participanteId, puede) {
 }
 
 // Billar: marca una bola como perdida o, si organizas, la devuelve a la mesa
-// En bola 8, "equipoId" dice qué equipo metió la 8 (el back revisa que ya metió todas las suyas)
+// En bola 8, "equipoId" dice qué equipo metió la bola: hace falta para la 8 y, con la mesa abierta, para la primera
+// (esa decide quién tiene las lisas y quién las rayadas). El back revisa que la 8 vaya al final.
+// Todos contra todos: cuando solo un equipo conserva bolas, la partida termina; devolver una bola la abre otra vez.
 export async function marcarBola(bola, perdida, equipoId) {
     if (esDemo) {
         const marcada = bolasDemo.find((b) => b.id === bola.id)
+        const otras = bolasDemo.filter((b) => b.numero !== 8)
+        if (bola8Demo && perdida && marcada.numero !== 8 && otras.every((b) => b.equipo_id === null)) {
+            const otro = demo.equipos.find((e) => e.id !== equipoId).id
+            const [lisas, rayadas] = marcada.numero < 8 ? [equipoId, otro] : [otro, equipoId]
+            otras.forEach((b) => { b.equipo_id = b.numero < 8 ? lisas : rayadas })
+        }
         marcada.perdida = perdida
         if (bola8Demo && marcada.numero === 8) marcada.equipo_id = perdida ? equipoId : null
+        if (bola8Demo && !perdida && !otras.some((b) => b.perdida)) otras.forEach((b) => { b.equipo_id = null })
         marcada.historial.unshift({ id: Date.now(), perdida, user: { username: 'Ana' }, created_at: new Date().toISOString() })
         recontarDemo()
         if (bola8Demo && marcada.numero === 8) demo.jornada.estado = perdida ? 'finalizada' : 'en_juego'
+        if (!bola8Demo) {
+            const conBolas = new Set(bolasDemo.filter((b) => !b.perdida).map((b) => b.equipo_id)).size
+            demo.jornada.estado = conBolas <= 1 ? 'finalizada' : 'en_juego'
+        }
         return
     }
     await pedir(`/bolas/${bola.id}`, { method: 'PATCH', body: JSON.stringify({ perdida, ...(equipoId && { equipo_id: equipoId }) }) })
